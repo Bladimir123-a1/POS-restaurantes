@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>POS Restaurante</title>
+
+<!-- ===== PWA: hace que la app se vea instalada, sin barra del navegador ===== -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5D4037">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="POS Restaurante">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --beige: #F5F5DC;
+    --beige-claro: #FDFBF7;
+    --cafe: #5D4037;
+    --cafe-oscuro: #4E342E;
+    --amarillo: #FFF59D;
+    --azul-claro: #E3F2FD;
+    --celeste: #81D4FA;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--beige);
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 180px 1fr 340px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ===== COLUMNA IZQUIERDA: CATEGORIAS ===== */
+  .categorias {
+    background: var(--cafe-oscuro);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 8px;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  .categorias h2 {
+    color: var(--amarillo);
+    font-size: 14px;
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .btn-categoria {
+    background: var(--cafe);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 10px;
+    padding: 14px 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .btn-categoria:hover {
+    background: #6d4c41;
+  }
+
+  .btn-categoria.activa {
+    background: var(--amarillo);
+    color: var(--cafe-oscuro);
+  }
+
+  .btn-admin-gear {
+    margin-top: auto;
+    background: none;
+    border: none;
+    color: rgba(253, 251, 247, 0.35);
+    font-size: 18px;
+    padding: 10px 0;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .btn-admin-gear:hover {
+    color: rgba(253, 251, 247, 0.8);
+  }
+
+  .lista-categorias-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ===== COLUMNA CENTRAL: PRODUCTOS ===== */
+  .productos-zona {
+    background: var(--azul-claro);
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .productos-zona h2 {
+    color: var(--cafe-oscuro);
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  .grid-productos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
+  }
+
+  .tarjeta-producto {
+    background: var(--celeste);
+    border-radius: 12px;
+    padding: 10px 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+    transition: transform 0.1s ease;
+    user-select: none;
+  }
+
+  .tarjeta-producto:active {
+    transform: scale(0.95);
+  }
+
+  .tarjeta-producto .imagen-producto {
+    width: 100%;
+    height: 80px;
+    background: var(--beige-claro);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .tarjeta-producto .imagen-producto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .placeholder-foto {
+    font-size: 30px;
+    opacity: 0.35;
+  }
+
+  .tarjeta-producto .nombre {
+    color: var(--cafe-oscuro);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .tarjeta-producto .precio {
+    color: var(--cafe);
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .vacio-productos {
+    color: var(--cafe);
+    font-size: 15px;
+    opacity: 0.7;
+    margin-top: 20px;
+  }
+
+  /* ===== COLUMNA DERECHA: TICKET ===== */
+  .ticket-zona {
+    background: var(--beige-claro);
+    display: flex;
+    flex-direction: column;
+    border-left: 3px solid var(--cafe);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .tabs-mesas {
+    background: var(--cafe);
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .tab-mesa {
+    background: var(--cafe-oscuro);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .tab-mesa.activa {
+    background: var(--amarillo);
+    color: var(--cafe-oscuro);
+  }
+
+  .tab-mesa .dot-pausado {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #FF7043;
+    display: inline-block;
+  }
+
+  .tab-mesa.activa .dot-pausado {
+    background: #E65100;
+  }
+
+  .tab-nueva {
+    background: var(--amarillo);
+    color: var(--cafe-oscuro);
+  }
+
+  .ticket-header {
+    background: var(--cafe-oscuro);
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ticket-header input {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--amarillo);
+    color: var(--beige-claro);
+    font-size: 16px;
+    font-weight: 700;
+    width: 55%;
+    padding: 2px 4px;
+  }
+
+  .ticket-header input:focus {
+    outline: none;
+  }
+
+  .btn-conectar {
+    background: var(--amarillo);
+    color: var(--cafe-oscuro);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .lista-ticket {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px;
+  }
+
+  .item-ticket {
+    background: var(--beige);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .item-info {
+    flex: 1;
+  }
+
+  .item-info .nombre {
+    color: var(--cafe-oscuro);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .item-info .subtotal {
+    color: var(--cafe);
+    font-size: 13px;
+  }
+
+  .item-controles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-cantidad {
+    background: var(--amarillo);
+    color: var(--cafe-oscuro);
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cantidad-num {
+    color: var(--cafe-oscuro);
+    font-weight: 700;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .vacio-ticket {
+    color: var(--cafe);
+    text-align: center;
+    opacity: 0.6;
+    margin-top: 30px;
+    font-size: 14px;
+  }
+
+  .ticket-footer {
+    padding: 14px;
+    border-top: 2px solid var(--beige);
+  }
+
+  .ticket-total {
+    display: flex;
+    justify-content: space-between;
+    color: var(--cafe-oscuro);
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .btn-cobrar {
+    width: 100%;
+    background: var(--cafe);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-cobrar:hover {
+    background: var(--cafe-oscuro);
+  }
+
+  .btn-cobrar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ===== MODAL BLUETOOTH ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.abierto {
+    display: flex;
+  }
+
+  .modal-caja {
+    background: var(--beige-claro);
+    width: 380px;
+    max-width: 90%;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    padding: 0;
+  }
+
+  .modal-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    background: var(--cafe-oscuro);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modal-titulo h3 {
+    color: var(--beige-claro);
+    font-size: 17px;
+  }
+
+  .modal-cerrar {
+    background: none;
+    border: none;
+    color: var(--beige-claro);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .modal-contenido {
+    padding: 16px 18px;
+  }
+
+  .caja-azul {
+    background: var(--azul-claro);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .icono-sin-impresora {
+    color: #D32F2F;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+
+  .caja-azul p {
+    color: var(--cafe-oscuro);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
+  .btn-modal-conectar {
+    background: #1976D2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    width: 100%;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-modal-conectar:hover {
+    background: #1565C0;
+  }
+
+  .caja-azul-claro-req {
+    background: var(--azul-claro);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .caja-azul-claro-req ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .caja-azul-claro-req li {
+    color: var(--cafe-oscuro);
+    font-size: 13px;
+    padding: 4px 0;
+    padding-left: 18px;
+    position: relative;
+  }
+
+  .caja-azul-claro-req li::before {
+    content: "•";
+    position: absolute;
+    left: 4px;
+    color: var(--cafe);
+    font-weight: 700;
+  }
+
+  .caja-amarilla {
+    background: var(--amarillo);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .caja-amarilla .titulo-alerta {
+    color: #E65100;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+
+  .caja-amarilla ol {
+    padding-left: 18px;
+  }
+
+  .caja-amarilla li {
+    color: var(--cafe-oscuro);
+    font-size: 13px;
+    padding: 2px 0;
+  }
+
+  /* ===== MODAL PIN ===== */
+  .modal-pin-caja {
+    background: var(--beige-claro);
+    width: 300px;
+    max-width: 90%;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  .modal-pin-contenido {
+    padding: 22px 20px;
+    text-align: center;
+  }
+
+  .modal-pin-contenido p {
+    color: var(--cafe-oscuro);
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+
+  #input-pin {
+    width: 100%;
+    text-align: center;
+    font-size: 26px;
+    letter-spacing: 10px;
+    padding: 10px;
+    border: 2px solid var(--cafe);
+    border-radius: 10px;
+    color: var(--cafe-oscuro);
+    margin-bottom: 14px;
+  }
+
+  #input-pin:focus {
+    outline: none;
+    border-color: var(--amarillo);
+  }
+
+  .modal-pin-botones {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-pin-entrar, .btn-pin-cancelar {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-pin-entrar {
+    background: var(--cafe);
+    color: var(--beige-claro);
+  }
+
+  .btn-pin-cancelar {
+    background: var(--beige);
+    color: var(--cafe-oscuro);
+  }
+
+  /* ===== PANEL DE ADMINISTRADOR ===== */
+  .modal-admin-caja {
+    background: var(--beige-claro);
+    width: 640px;
+    max-width: 94%;
+    max-height: 88vh;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-tabs {
+    display: flex;
+    background: var(--cafe);
+  }
+
+  .admin-tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--beige-claro);
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+
+  .admin-tab-btn.activa {
+    background: var(--beige-claro);
+    color: var(--cafe-oscuro);
+    opacity: 1;
+  }
+
+  .admin-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+  }
+
+  .admin-seccion {
+    display: none;
+  }
+
+  .admin-seccion.activa {
+    display: block;
+  }
+
+  .admin-form {
+    background: var(--azul-claro);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .admin-form input, .admin-form select {
+    padding: 8px;
+    border: 1px solid var(--cafe);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--cafe-oscuro);
+    background: var(--beige-claro);
+  }
+
+  .admin-form .full-width {
+    grid-column: 1 / -1;
+  }
+
+  .btn-agregar-producto {
+    grid-column: 1 / -1;
+    background: var(--cafe);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .admin-categoria-grupo {
+    margin-bottom: 14px;
+  }
+
+  .admin-categoria-titulo {
+    color: var(--cafe-oscuro);
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .admin-producto-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--beige);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--cafe-oscuro);
+  }
+
+  .btn-eliminar-producto {
+    background: none;
+    border: none;
+    color: #D32F2F;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .ruta-foto {
+    color: var(--cafe);
+    opacity: 0.6;
+    font-size: 11px;
+  }
+
+  .tabla-historial {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .tabla-historial th {
+    background: var(--cafe);
+    color: var(--beige-claro);
+    padding: 10px;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .tabla-historial td {
+    padding: 10px;
+    font-size: 14px;
+    color: var(--cafe-oscuro);
+    border-bottom: 1px solid var(--beige);
+  }
+
+  .tabla-historial .total-dia {
+    color: #2E7D32;
+    font-weight: 700;
+  }
+
+  .admin-vacio {
+    color: var(--cafe);
+    opacity: 0.7;
+    font-size: 14px;
+    text-align: center;
+    padding: 20px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- COLUMNA IZQUIERDA: CATEGORIAS -->
+  <div class="categorias" id="categorias">
+    <h2>Categorías</h2>
+    <div class="lista-categorias-wrap" id="lista-categorias">
+      <!-- Botones generados por JS -->
+    </div>
+    <button class="btn-admin-gear" id="btn-abrir-pin" title="Administrador">⚙️</button>
+  </div>
+
+  <!-- COLUMNA CENTRAL: PRODUCTOS -->
+  <div class="productos-zona">
+    <h2 id="titulo-categoria">Selecciona una categoría</h2>
+    <div class="grid-productos" id="grid-productos">
+      <p class="vacio-productos">Elige una categoría del menú izquierdo para ver los productos.</p>
+    </div>
+  </div>
+
+  <!-- COLUMNA DERECHA: TICKET -->
+  <div class="ticket-zona">
+    <div class="tabs-mesas" id="tabs-mesas">
+      <!-- Pestañas de mesas/órdenes generadas por JS -->
+    </div>
+
+    <div class="ticket-header">
+      <input type="text" id="input-mesa" value="Mesa 1" />
+      <button class="btn-conectar" id="btn-abrir-modal">🖨️ Conectar</button>
+    </div>
+
+    <div class="lista-ticket" id="lista-ticket">
+      <p class="vacio-ticket" id="vacio-ticket-msg">El ticket está vacío.<br>Toca un producto para agregarlo.</p>
+    </div>
+
+    <div class="ticket-footer">
+      <div class="ticket-total">
+        <span>Total:</span>
+        <span id="total-ticket">Q0.00</span>
+      </div>
+      <button class="btn-cobrar" id="btn-cobrar" disabled>COBRAR Y GENERAR TICKET</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL IMPRESORA BLUETOOTH -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-caja">
+    <div class="modal-titulo">
+      <h3>🖨️ Impresora Bluetooth</h3>
+      <button class="modal-cerrar" id="btn-cerrar-modal">✕</button>
+    </div>
+    <div class="modal-contenido">
+
+      <div class="caja-azul">
+        <div class="icono-sin-impresora">🚫🖨️</div>
+        <p>Toca Conectar para buscar tu MPR-200</p>
+        <button class="btn-modal-conectar" id="btn-conectar-real">🔵 Conectar</button>
+      </div>
+
+      <div class="caja-azul-claro-req">
+        <ul>
+          <li>Usa Chrome en Android</li>
+          <li>Activa Bluetooth en la tablet antes de conectar</li>
+          <li>La impresora debe estar encendida y en rango</li>
+          <li>Solo necesitas conectar una vez por sesión</li>
+        </ul>
+      </div>
+
+      <div class="caja-amarilla">
+        <div class="titulo-alerta">⚠️ Si no aparece la MPR-200:</div>
+        <ol>
+          <li>1. Ve a Ajustes → Bluetooth → Emparejar dispositivo</li>
+          <li>2. Busca MPR-200 y empareja</li>
+          <li>3. Vuelve aquí y toca Conectar</li>
+        </ol>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PIN ADMINISTRADOR -->
+<div class="modal-overlay" id="modal-pin-overlay">
+  <div class="modal-pin-caja">
+    <div class="modal-titulo">
+      <h3>🔒 Acceso Administrador</h3>
+      <button class="modal-cerrar" id="btn-cerrar-pin">✕</button>
+    </div>
+    <div class="modal-pin-contenido">
+      <p>Ingresa el PIN de administrador</p>
+      <input type="password" id="input-pin" maxlength="4" inputmode="numeric" placeholder="••••">
+      <div class="modal-pin-botones">
+        <button class="btn-pin-cancelar" id="btn-pin-cancelar">Cancelar</button>
+        <button class="btn-pin-entrar" id="btn-pin-entrar">Entrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL DE ADMINISTRADOR -->
+<div class="modal-overlay" id="modal-admin-overlay">
+  <div class="modal-admin-caja">
+    <div class="modal-titulo">
+      <h3>⚙️ Panel de Administrador</h3>
+      <button class="modal-cerrar" id="btn-cerrar-admin">✕</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab-btn activa" id="tab-btn-productos">🍽️ Productos</button>
+      <button class="admin-tab-btn" id="tab-btn-historial">📅 Historial Semanal</button>
+    </div>
+
+    <div class="admin-body">
+
+      <!-- SECCIÓN: PRODUCTOS -->
+      <div class="admin-seccion activa" id="seccion-productos">
+        <div class="admin-form">
+          <select id="admin-categoria"></select>
+          <input type="text" id="admin-nueva-categoria" placeholder="O escribe categoría nueva">
+          <input type="text" id="admin-nombre" placeholder="Nombre del producto" class="full-width">
+          <input type="number" id="admin-precio" placeholder="Precio" min="0" step="0.01" class="full-width">
+          <button class="btn-agregar-producto" id="btn-agregar-producto">➕ Agregar Producto</button>
+        </div>
+
+        <div id="lista-admin-productos">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+
+      <!-- SECCIÓN: HISTORIAL -->
+      <div class="admin-seccion" id="seccion-historial">
+        <table class="tabla-historial">
+          <thead>
+            <tr><th>Fecha</th><th>Pedidos</th><th>Total</th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla-historial">
+            <!-- Generado por JS -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===================== DATOS (EDITABLES) =====================
+  // Cada producto lleva "foto": la ruta donde debe ir su fotografía real dentro
+  // de la carpeta /imagenes. Mientras esa foto no exista, se ve un espacio con
+  // un ícono de cámara (📷) — en cuanto pongas el archivo con el nombre exacto,
+  // aparece la foto sola, sin tocar nada del código.
+  //
+  // MENU_BASE es el menú de fábrica (el que tú defines aquí en el código).
+  // Lo que agregue o borre el administrador desde la app se guarda aparte,
+  // en localStorage, y se combina con este al cargar la página.
+  const MENU_BASE = {
+    "Quesadillas": [
+      { nombre: "Quesadilla Sencilla", precio: 35, foto: "quesadilla-sencilla.jpg" },
+      { nombre: "Quesadilla con Pollo", precio: 45, foto: "quesadilla-pollo.jpg" },
+      { nombre: "Quesadilla con Champiñones", precio: 40, foto: "quesadilla-champinones.jpg" },
+      { nombre: "Quesadilla Especial", precio: 55, foto: "quesadilla-especial.jpg" },
+      { nombre: "Quesadilla con Carne Asada", precio: 50, foto: "quesadilla-carne-asada.jpg" },
+      { nombre: "Quesadilla con Camarón", precio: 58, foto: "quesadilla-camaron.jpg" },
+      { nombre: "Quesadilla de Frijol", precio: 32, foto: "quesadilla-frijol.jpg" },
+      { nombre: "Quesadilla con Chorizo", precio: 42, foto: "quesadilla-chorizo.jpg" },
+      { nombre: "Quesadilla Mixta", precio: 48, foto: "quesadilla-mixta.jpg" },
+      { nombre: "Quesadilla Vegetariana", precio: 38, foto: "quesadilla-vegetariana.jpg" }
+    ],
+    "Nachos": [
+      { nombre: "Nachos Sencillos", precio: 50, foto: "nachos-sencillos.jpg" },
+      { nombre: "Nachos con Pollo", precio: 65, foto: "nachos-pollo.jpg" },
+      { nombre: "Nachos con Carne", precio: 70, foto: "nachos-carne.jpg" },
+      { nombre: "Nachos Supremos", precio: 85, foto: "nachos-supremos.jpg" },
+      { nombre: "Nachos con Queso Extra", precio: 60, foto: "nachos-queso-extra.jpg" },
+      { nombre: "Nachos con Frijol", precio: 55, foto: "nachos-frijol.jpg" },
+      { nombre: "Nachos con Jalapeño", precio: 62, foto: "nachos-jalapeno.jpg" },
+      { nombre: "Nachos con Camarón", precio: 90, foto: "nachos-camaron.jpg" },
+      { nombre: "Nachos Especiales de la Casa", precio: 95, foto: "nachos-especiales.jpg" },
+      { nombre: "Nachos Vegetarianos", precio: 58, foto: "nachos-vegetarianos.jpg" }
+    ],
+    "Hamburguesas": [
+      { nombre: "Hamburguesa Clásica", precio: 60, foto: "hamburguesa-clasica.jpg" },
+      { nombre: "Hamburguesa con Queso", precio: 70, foto: "hamburguesa-queso.jpg" },
+      { nombre: "Hamburguesa Doble", precio: 90, foto: "hamburguesa-doble.jpg" },
+      { nombre: "Hamburguesa BBQ", precio: 95, foto: "hamburguesa-bbq.jpg" },
+      { nombre: "Hamburguesa Hawaiana", precio: 80, foto: "hamburguesa-hawaiana.jpg" },
+      { nombre: "Hamburguesa con Tocino", precio: 85, foto: "hamburguesa-tocino.jpg" },
+      { nombre: "Hamburguesa de Pollo", precio: 75, foto: "hamburguesa-pollo.jpg" },
+      { nombre: "Hamburguesa Vegetariana", precio: 65, foto: "hamburguesa-vegetariana.jpg" },
+      { nombre: "Hamburguesa Especial de la Casa", precio: 100, foto: "hamburguesa-especial-casa.jpg" },
+      { nombre: "Hamburguesa Doble Queso", precio: 98, foto: "hamburguesa-doble-queso.jpg" }
+    ],
+    "Bebidas Sin Alcohol": [
+      { nombre: "Agua Natural", precio: 15, foto: "agua-natural.jpg" },
+      { nombre: "Refresco de tamarindo", precio: 20, foto: "refresco-tamarindo.jpg" },
+      { nombre: "Limonada", precio: 25, foto: "limonada.jpg" },
+      { nombre: "Té Helado", precio: 22, foto: "te-helado.jpg" },
+      { nombre: "Horchata", precio: 24, foto: "horchata.jpg" },
+      { nombre: "Agua de Jamaica", precio: 22, foto: "jamaica.jpg" },
+      { nombre: "Naranjada", precio: 24, foto: "naranjada.jpg" },
+      { nombre: "Agua Mineral", precio: 18, foto: "agua-mineral.jpg" },
+      { nombre: "Café", precio: 18, foto: "cafe.jpg" },
+      { nombre: "Chocolate Caliente", precio: 26, foto: "chocolate-caliente.jpg" }
+    ],
+    "Bebidas Con Alcohol": [
+      { nombre: "Cerveza Nacional", precio: 35, foto: "cerveza-nacional.jpg" },
+      { nombre: "Michelada", precio: 45, foto: "michelada.jpg" },
+      { nombre: "Copa de Vino", precio: 60, foto: "copa-vino.jpg" },
+      { nombre: "Cocktail de la Casa", precio: 70, foto: "cocktail-casa.jpg" },
+      { nombre: "Cerveza Importada", precio: 50, foto: "cerveza-importada.jpg" },
+      { nombre: "Mojito", precio: 55, foto: "mojito.jpg" },
+      { nombre: "Margarita", precio: 58, foto: "margarita.jpg" },
+      { nombre: "Piña Colada", precio: 60, foto: "pina-colada.jpg" },
+      { nombre: "Ron con Coca", precio: 48, foto: "ron-coca.jpg" },
+      { nombre: "Tequila Sunrise", precio: 62, foto: "tequila-sunrise.jpg" }
+    ]
+  };
+
+  // ===================== ADMINISTRADOR / ALMACENAMIENTO =====================
+  const PIN_ADMIN = "2003"; // Fijo en el código. Si se pierde, hay que venir a cambiarlo aquí.
+
+  const CLAVE_EXTRA = 'pos_productos_extra';   // productos agregados por el admin
+  const CLAVE_ELIMINADOS = 'pos_eliminados';   // nombres de productos borrados
+  const CLAVE_HISTORIAL = 'pos_historial';     // ventas de los últimos 7 días
+
+  function cargarProductosExtra() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_EXTRA)) || []; }
+    catch { return []; }
+  }
+
+  function cargarEliminados() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_ELIMINADOS)) || []; }
+    catch { return []; }
+  }
+
+  function guardarProductosExtra(lista) {
+    localStorage.setItem(CLAVE_EXTRA, JSON.stringify(lista));
+  }
+
+  function guardarEliminados(lista) {
+    localStorage.setItem(CLAVE_ELIMINADOS, JSON.stringify(lista));
+  }
+
+  // Combina el menú de fábrica + lo agregado por el admin, y quita lo eliminado.
+  // Se vuelve a calcular cada vez que se agrega o borra un producto.
+  function construirMenu() {
+    const menu = {};
+    // Copiamos el menú base
+    Object.keys(MENU_BASE).forEach(cat => {
+      menu[cat] = MENU_BASE[cat].map(p => ({ ...p }));
+    });
+    // Le sumamos los productos agregados desde el panel de administrador
+    cargarProductosExtra().forEach(prod => {
+      if (!menu[prod.categoria]) menu[prod.categoria] = [];
+      menu[prod.categoria].push({ nombre: prod.nombre, precio: prod.precio, foto: prod.foto });
+    });
+    // Quitamos los que el admin haya borrado
+    const eliminados = cargarEliminados();
+    Object.keys(menu).forEach(cat => {
+      menu[cat] = menu[cat].filter(p => !eliminados.includes(p.nombre));
+    });
+    return menu;
+  }
+
+  let MENU = construirMenu();
+
+  // Se usa desde el atributo onerror de las fotos: si una imagen no carga
+  // (todavía no la has puesto, o el nombre no coincide), se ve el espacio de cámara.
+  function mostrarSinFoto(img) {
+    const span = document.createElement('span');
+    span.className = 'placeholder-foto';
+    span.textContent = '📷';
+    img.replaceWith(span);
+  }
+
+  // ===================== ESTADO =====================
+  // "pedidos" guarda un carrito independiente por cada mesa/orden.
+  // Cambiar de mesa NO borra lo que llevaba la anterior: queda pausada
+  // ahí mismo hasta que el usuario vuelva a tocarla.
+  let pedidos = { "Mesa 1": [] };
+  let mesaActual = "Mesa 1";
+  let categoriaActiva = null;
+
+  // ===================== ELEMENTOS DOM =====================
+  const contCategorias = document.getElementById('categorias');
+  const listaCategoriasEl = document.getElementById('lista-categorias');
+  const contProductos = document.getElementById('grid-productos');
+  const tituloCategoria = document.getElementById('titulo-categoria');
+  const listaTicket = document.getElementById('lista-ticket');
+  const vacioTicketMsg = document.getElementById('vacio-ticket-msg');
+  const totalTicketEl = document.getElementById('total-ticket');
+  const btnCobrar = document.getElementById('btn-cobrar');
+  const inputMesa = document.getElementById('input-mesa');
+  const tabsMesas = document.getElementById('tabs-mesas');
+
+  const modalOverlay = document.getElementById('modal-overlay');
+  const btnAbrirModal = document.getElementById('btn-abrir-modal');
+  const btnCerrarModal = document.getElementById('btn-cerrar-modal');
+  const btnConectarReal = document.getElementById('btn-conectar-real');
+
+  // Elementos del PIN y panel admin
+  const btnAbrirPin = document.getElementById('btn-abrir-pin');
+  const modalPinOverlay = document.getElementById('modal-pin-overlay');
+  const inputPin = document.getElementById('input-pin');
+  const btnPinEntrar = document.getElementById('btn-pin-entrar');
+  const btnPinCancelar = document.getElementById('btn-pin-cancelar');
+
+  const modalAdminOverlay = document.getElementById('modal-admin-overlay');
+  const btnCerrarAdmin = document.getElementById('btn-cerrar-admin');
+  const tabBtnProductos = document.getElementById('tab-btn-productos');
+  const tabBtnHistorial = document.getElementById('tab-btn-historial');
+  const seccionProductos = document.getElementById('seccion-productos');
+  const seccionHistorial = document.getElementById('seccion-historial');
+
+  const selectAdminCategoria = document.getElementById('admin-categoria');
+  const inputAdminNuevaCategoria = document.getElementById('admin-nueva-categoria');
+  const inputAdminNombre = document.getElementById('admin-nombre');
+  const inputAdminPrecio = document.getElementById('admin-precio');
+  const btnAgregarProducto = document.getElementById('btn-agregar-producto');
+  const listaAdminProductos = document.getElementById('lista-admin-productos');
+  const cuerpoTablaHistorial = document.getElementById('cuerpo-tabla-historial');
+
+  // ===================== RENDER CATEGORIAS =====================
+  function renderCategorias() {
+    listaCategoriasEl.innerHTML = '';
+    Object.keys(MENU).forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-categoria' + (cat === categoriaActiva ? ' activa' : '');
+      btn.textContent = cat;
+      btn.addEventListener('click', () => {
+        categoriaActiva = cat;
+        renderCategorias();
+        renderProductos(cat);
+      });
+      listaCategoriasEl.appendChild(btn);
+    });
+  }
+
+  // ===================== RENDER PRODUCTOS =====================
+  function renderProductos(categoria) {
+    tituloCategoria.textContent = categoria;
+    contProductos.innerHTML = '';
+
+    MENU[categoria].forEach(prod => {
+      const card = document.createElement('div');
+      card.className = 'tarjeta-producto';
+
+      // Mientras no exista la foto en /imagenes, se ve un espacio neutro (📷).
+      // En cuanto la foto real esté ahí con el nombre correcto, la reemplaza sola.
+      const contenidoImagen = prod.foto
+        ? `<img src="${prod.foto}" alt="${prod.nombre}" onerror="mostrarSinFoto(this)">`
+        : '<span class="placeholder-foto">📷</span>';
+
+      card.innerHTML = `
+        <div class="imagen-producto">${contenidoImagen}</div>
+        <div class="nombre">${prod.nombre}</div>
+        <div class="precio">$${prod.precio.toFixed(2)}</div>
+      `;
+      card.addEventListener('click', () => agregarAlCarrito(prod));
+      contProductos.appendChild(card);
+    });
+  }
+
+  // ===================== LOGICA DEL CARRITO =====================
+  function agregarAlCarrito(prod) {
+    const carrito = pedidos[mesaActual];
+    const existente = carrito.find(item => item.nombre === prod.nombre);
+    if (existente) {
+      existente.cantidad += 1;
+    } else {
+      carrito.push({ nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
+    }
+    renderTicket();
+    renderTabsMesas();
+  }
+
+  function cambiarCantidad(nombre, delta) {
+    let carrito = pedidos[mesaActual];
+    const item = carrito.find(i => i.nombre === nombre);
+    if (!item) return;
+    item.cantidad += delta;
+    if (item.cantidad <= 0) {
+      pedidos[mesaActual] = carrito.filter(i => i.nombre !== nombre);
+    }
+    renderTicket();
+    renderTabsMesas();
+  }
+
+  function renderTicket() {
+    const carrito = pedidos[mesaActual];
+    listaTicket.innerHTML = '';
+
+    if (carrito.length === 0) {
+      listaTicket.innerHTML = '<p class="vacio-ticket">El ticket está vacío.<br>Toca un producto para agregarlo.</p>';
+      btnCobrar.disabled = true;
+      totalTicketEl.textContent = '$0.00';
+      return;
+    }
+
+    let total = 0;
+
+    carrito.forEach(item => {
+      const subtotal = item.precio * item.cantidad;
+      total += subtotal;
+
+      const div = document.createElement('div');
+      div.className = 'item-ticket';
+      div.innerHTML = `
+        <div class="item-info">
+          <div class="nombre">${item.nombre}</div>
+          <div class="subtotal">$${item.precio.toFixed(2)} c/u — $${subtotal.toFixed(2)}</div>
+        </div>
+        <div class="item-controles">
+          <button class="btn-cantidad btn-menos" data-nombre="${item.nombre}">−</button>
+          <span class="cantidad-num">${item.cantidad}</span>
+          <button class="btn-cantidad btn-mas" data-nombre="${item.nombre}">+</button>
+        </div>
+      `;
+      listaTicket.appendChild(div);
+    });
+
+    // Listeners de + y -
+    listaTicket.querySelectorAll('.btn-mas').forEach(btn => {
+      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.nombre, 1));
+    });
+    listaTicket.querySelectorAll('.btn-menos').forEach(btn => {
+      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.nombre, -1));
+    });
+
+    totalTicketEl.textContent = '$' + total.toFixed(2);
+    btnCobrar.disabled = false;
+  }
+
+  // ===================== MESAS / ÓRDENES PAUSABLES =====================
+  function renderTabsMesas() {
+    tabsMesas.innerHTML = '';
+
+    Object.keys(pedidos).forEach(nombre => {
+      const tieneItems = pedidos[nombre].length > 0;
+      const tab = document.createElement('button');
+      tab.className = 'tab-mesa' + (nombre === mesaActual ? ' activa' : '');
+      tab.innerHTML = `${nombre}${tieneItems ? '<span class="dot-pausado" title="Tiene productos pendientes"></span>' : ''}`;
+      tab.addEventListener('click', () => cambiarMesa(nombre));
+      tabsMesas.appendChild(tab);
+    });
+
+    const btnNueva = document.createElement('button');
+    btnNueva.className = 'tab-mesa tab-nueva';
+    btnNueva.textContent = '➕ Nueva';
+    btnNueva.addEventListener('click', crearNuevaMesa);
+    tabsMesas.appendChild(btnNueva);
+  }
+
+  function cambiarMesa(nombre) {
+    // Al cambiar de pestaña, lo que llevaba la mesa anterior se queda
+    // guardado tal cual (pausado) en "pedidos", nada se pierde.
+    mesaActual = nombre;
+    inputMesa.value = nombre;
+    renderTabsMesas();
+    renderTicket();
+  }
+
+  function crearNuevaMesa() {
+    let contador = Object.keys(pedidos).length + 1;
+    let sugerido = `Mesa ${contador}`;
+    while (pedidos[sugerido]) {
+      contador++;
+      sugerido = `Mesa ${contador}`;
+    }
+    const nombre = prompt('Nombre para la nueva mesa/orden:', sugerido);
+    if (!nombre) return;
+    if (pedidos[nombre]) {
+      cambiarMesa(nombre);
+      return;
+    }
+    pedidos[nombre] = [];
+    cambiarMesa(nombre);
+  }
+
+  // Permite renombrar la mesa activa escribiendo en el campo de arriba
+  inputMesa.addEventListener('change', () => {
+    const nuevoNombre = inputMesa.value.trim();
+    if (!nuevoNombre || nuevoNombre === mesaActual) return;
+    if (pedidos[nuevoNombre]) {
+      alert('Ya existe una mesa/orden con ese nombre.');
+      inputMesa.value = mesaActual;
+      return;
+    }
+    pedidos[nuevoNombre] = pedidos[mesaActual];
+    delete pedidos[mesaActual];
+    mesaActual = nuevoNombre;
+    renderTabsMesas();
+  });
+
+  // ===================== COBRAR =====================
+  btnCobrar.addEventListener('click', () => {
+    const carrito = pedidos[mesaActual];
+    if (carrito.length === 0) return;
+    const mesa = mesaActual;
+    const total = carrito.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+    alert(`✅ Cobro exitoso\n\n${mesa}\nTotal: $${total.toFixed(2)}\n\n¡Ticket generado correctamente!`);
+
+    registrarVentaEnHistorial(total);
+
+    // Al cobrar, esa mesa/orden se cierra por completo
+    delete pedidos[mesaActual];
+
+    const restantes = Object.keys(pedidos);
+    if (restantes.length > 0) {
+      mesaActual = restantes[0];
+    } else {
+      mesaActual = 'Mesa 1';
+      pedidos['Mesa 1'] = [];
+    }
+
+    inputMesa.value = mesaActual;
+    renderTabsMesas();
+    renderTicket();
+  });
+
+  // ===================== MODAL BLUETOOTH =====================
+  btnAbrirModal.addEventListener('click', () => {
+    modalOverlay.classList.add('abierto');
+  });
+
+  btnCerrarModal.addEventListener('click', () => {
+    modalOverlay.classList.remove('abierto');
+  });
+
+  modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) {
+      modalOverlay.classList.remove('abierto');
+    }
+  });
+
+  btnConectarReal.addEventListener('click', () => {
+    alert('🔍 Buscando dispositivos Bluetooth cercanos...\n\n(Esta es una simulación de UI. Para conectar una impresora real se requiere integrar la Web Bluetooth API.)');
+  });
+
+  // ===================== HISTORIAL SEMANAL =====================
+  function registrarVentaEnHistorial(total) {
+    const hoy = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+    let historial = [];
+    try { historial = JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []; }
+    catch { historial = []; }
+
+    const diaExistente = historial.find(h => h.fecha === hoy);
+    if (diaExistente) {
+      diaExistente.total += total;
+      diaExistente.pedidos += 1;
+    } else {
+      historial.push({ fecha: hoy, total: total, pedidos: 1 });
+    }
+
+    // Solo se conserva la última semana (7 días más recientes)
+    historial.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    historial = historial.slice(0, 7);
+
+    localStorage.setItem(CLAVE_HISTORIAL, JSON.stringify(historial));
+  }
+
+  function renderHistorial() {
+    let historial = [];
+    try { historial = JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []; }
+    catch { historial = []; }
+
+    historial.sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+    if (historial.length === 0) {
+      cuerpoTablaHistorial.innerHTML = '<tr><td colspan="3" class="admin-vacio">Todavía no hay ventas registradas esta semana.</td></tr>';
+      return;
+    }
+
+    cuerpoTablaHistorial.innerHTML = historial.map(h => `
+      <tr>
+        <td>${h.fecha}</td>
+        <td>${h.pedidos}</td>
+        <td class="total-dia">$${h.total.toFixed(2)}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ===================== PANEL ADMIN: PRODUCTOS =====================
+  function renderSelectCategorias() {
+    selectAdminCategoria.innerHTML = Object.keys(MENU)
+      .map(cat => `<option value="${cat}">${cat}</option>`)
+      .join('');
+  }
+
+  // Convierte un nombre de producto en un nombre de archivo simple:
+  // sin acentos, sin mayúsculas, sin espacios (ej. "Torta de Jamón" -> "torta-de-jamon")
+  function generarNombreFoto(nombre) {
+    const limpio = nombre
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quita acentos
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-');
+    return `imagenes/${limpio}.jpg`;
+  }
+
+  function renderListaAdminProductos() {
+    listaAdminProductos.innerHTML = '';
+    Object.keys(MENU).forEach(cat => {
+      if (MENU[cat].length === 0) return;
+
+      const grupo = document.createElement('div');
+      grupo.className = 'admin-categoria-grupo';
+
+      const titulo = document.createElement('div');
+      titulo.className = 'admin-categoria-titulo';
+      titulo.textContent = cat;
+      grupo.appendChild(titulo);
+
+      MENU[cat].forEach(prod => {
+        const fila = document.createElement('div');
+        fila.className = 'admin-producto-fila';
+        fila.innerHTML = `
+          <span>${prod.nombre} — $${prod.precio.toFixed(2)}<br><small class="ruta-foto">📁 ${prod.foto || 'sin foto asignada'}</small></span>
+          <button class="btn-eliminar-producto" data-nombre="${prod.nombre}">🗑️</button>
+        `;
+        grupo.appendChild(fila);
+      });
+
+      listaAdminProductos.appendChild(grupo);
+    });
+
+    listaAdminProductos.querySelectorAll('.btn-eliminar-producto').forEach(btn => {
+      btn.addEventListener('click', () => eliminarProducto(btn.dataset.nombre));
+    });
+  }
+
+  function eliminarProducto(nombre) {
+    if (!confirm(`¿Seguro que quieres eliminar "${nombre}" del menú?`)) return;
+    const eliminados = cargarEliminados();
+    eliminados.push(nombre);
+    guardarEliminados(eliminados);
+    refrescarMenuCompleto();
+  }
+
+  btnAgregarProducto.addEventListener('click', () => {
+    const categoriaNueva = inputAdminNuevaCategoria.value.trim();
+    const categoria = categoriaNueva || selectAdminCategoria.value;
+    const nombre = inputAdminNombre.value.trim();
+    const precio = parseFloat(inputAdminPrecio.value);
+
+    if (!categoria || !nombre || isNaN(precio) || precio < 0) {
+      alert('Revisa los datos: falta categoría, nombre, o el precio no es válido.');
+      return;
+    }
+
+    const foto = generarNombreFoto(nombre);
+    const extra = cargarProductosExtra();
+    extra.push({ categoria, nombre, precio, foto });
+    guardarProductosExtra(extra);
+
+    // Limpiar el formulario
+    inputAdminNuevaCategoria.value = '';
+    inputAdminNombre.value = '';
+    inputAdminPrecio.value = '';
+
+    refrescarMenuCompleto();
+    alert(`✅ "${nombre}" se agregó a "${categoria}".\n\nCuando tengas su foto, guárdala como:\n${foto}`);
+  });
+
+  // Vuelve a construir el menú completo (base + extra - eliminados) y refresca toda la pantalla
+  function refrescarMenuCompleto() {
+    MENU = construirMenu();
+    if (!MENU[categoriaActiva]) {
+      categoriaActiva = Object.keys(MENU)[0];
+    }
+    renderCategorias();
+    renderProductos(categoriaActiva);
+    renderSelectCategorias();
+    renderListaAdminProductos();
+  }
+
+  // ===================== PANEL ADMIN: PIN Y NAVEGACIÓN =====================
+  btnAbrirPin.addEventListener('click', () => {
+    inputPin.value = '';
+    modalPinOverlay.classList.add('abierto');
+    inputPin.focus();
+  });
+
+  btnPinCancelar.addEventListener('click', () => {
+    modalPinOverlay.classList.remove('abierto');
+  });
+
+  modalPinOverlay.addEventListener('click', (e) => {
+    if (e.target === modalPinOverlay) modalPinOverlay.classList.remove('abierto');
+  });
+
+  function intentarEntrarAdmin() {
+    if (inputPin.value === PIN_ADMIN) {
+      modalPinOverlay.classList.remove('abierto');
+      renderSelectCategorias();
+      renderListaAdminProductos();
+      renderHistorial();
+      modalAdminOverlay.classList.add('abierto');
+    } else {
+      alert('❌ PIN incorrecto.');
+      inputPin.value = '';
+      inputPin.focus();
+    }
+  }
+
+  btnPinEntrar.addEventListener('click', intentarEntrarAdmin);
+  inputPin.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') intentarEntrarAdmin();
+  });
+
+  btnCerrarAdmin.addEventListener('click', () => {
+    modalAdminOverlay.classList.remove('abierto');
+  });
+
+  modalAdminOverlay.addEventListener('click', (e) => {
+    if (e.target === modalAdminOverlay) modalAdminOverlay.classList.remove('abierto');
+  });
+
+  tabBtnProductos.addEventListener('click', () => {
+    tabBtnProductos.classList.add('activa');
+    tabBtnHistorial.classList.remove('activa');
+    seccionProductos.classList.add('activa');
+    seccionHistorial.classList.remove('activa');
+  });
+
+  tabBtnHistorial.addEventListener('click', () => {
+    tabBtnHistorial.classList.add('activa');
+    tabBtnProductos.classList.remove('activa');
+    seccionHistorial.classList.add('activa');
+    seccionProductos.classList.remove('activa');
+    renderHistorial();
+  });
+
+  // ===================== INICIALIZACIÓN =====================
+  renderCategorias();
+  // Selecciona la primera categoría por defecto
+  const primeraCategoria = Object.keys(MENU)[0];
+  categoriaActiva = primeraCategoria;
+  renderCategorias();
+  renderProductos(primeraCategoria);
+  renderTabsMesas();
+  renderTicket();
+</script>
+
+</body>
+</html>
