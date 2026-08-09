@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>POS Restaurante</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>FRIEND'S A&amp;B - POS</title>
 
 <!-- ===== PWA: hace que la app se vea instalada, sin barra del navegador ===== -->
 <link rel="manifest" href="manifest.json">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#5D4037">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="POS Restaurante">
+<meta name="apple-mobile-web-app-title" content="FRIEND'S A&amp;B">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
   :root{
@@ -28,15 +28,35 @@
 
   html, body {
     height: 100%;
+    height: 100dvh; /* respeta la barra de gestos/navegación de Android */
     overflow: hidden;
     font-family: 'Segoe UI', Arial, sans-serif;
     background: var(--beige);
   }
 
+  /* ===== BARRA SUPERIOR CON EL NOMBRE DEL NEGOCIO ===== */
+  .marca-superior {
+    height: 46px;
+    background: var(--cafe-oscuro);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 2px solid var(--amarillo);
+  }
+
+  .marca-superior .marca-texto {
+    color: var(--amarillo);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+  }
+
   .app {
     display: grid;
     grid-template-columns: 180px 1fr 340px;
-    height: 100vh;
+    height: calc(100vh - 46px);
+    height: calc(100dvh - 46px); /* la altura real disponible, sin que la
+      tapen los botones de navegación de la tablet */
     width: 100vw;
   }
 
@@ -65,7 +85,7 @@
     border: none;
     border-radius: 10px;
     padding: 14px 6px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -113,6 +133,35 @@
     color: var(--cafe-oscuro);
     font-size: 18px;
     margin-bottom: 14px;
+  }
+
+  .encabezado-productos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .encabezado-productos h2 {
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+
+  .input-buscador {
+    flex: 1;
+    max-width: 280px;
+    padding: 10px 14px;
+    border: 2px solid var(--celeste);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--cafe-oscuro);
+    background: var(--beige-claro);
+  }
+
+  .input-buscador:focus {
+    outline: none;
+    border-color: var(--cafe);
   }
 
   .grid-productos {
@@ -163,7 +212,7 @@
   .tarjeta-producto .nombre {
     color: var(--cafe-oscuro);
     font-weight: 700;
-    font-size: 15px;
+    font-size: 14px;
     margin-bottom: 6px;
   }
 
@@ -186,7 +235,7 @@
     display: flex;
     flex-direction: column;
     border-left: 3px solid var(--cafe);
-    height: 100vh;
+    height: 100%;
     overflow: hidden;
   }
 
@@ -274,6 +323,8 @@
     flex: 1;
     overflow-y: auto;
     padding: 10px 14px;
+    min-height: 0; /* clave: permite que este panel encoja y deje el
+      resto (footer con el botón de cobrar) siempre visible */
   }
 
   .item-ticket {
@@ -334,9 +385,30 @@
     font-size: 14px;
   }
 
+  .nota-item {
+    color: #E65100;
+    font-size: 12px;
+    font-style: italic;
+    margin: 2px 0;
+  }
+
+  .btn-nota-editar {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+
+  /* Barra inferior FIJA: nunca se mueve ni queda tapada por los botones
+     de navegación de la tablet, sin importar qué tan largo sea el
+     pedido — el que se hace más chico es el panel de arriba (lista-ticket). */
   .ticket-footer {
+    flex-shrink: 0;
     padding: 14px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
     border-top: 2px solid var(--beige);
+    background: var(--beige-claro);
   }
 
   .ticket-total {
@@ -391,6 +463,7 @@
     width: 380px;
     max-width: 90%;
     max-height: 85vh;
+    max-height: 85dvh;
     overflow-y: auto;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.3);
@@ -574,12 +647,166 @@
     color: var(--cafe-oscuro);
   }
 
+  /* ===== MODAL NOTA/COMENTARIO DE PRODUCTO ===== */
+  .modal-nota-caja {
+    background: var(--beige-claro);
+    width: 340px;
+    max-width: 92%;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  .modal-nota-contenido {
+    padding: 20px;
+  }
+
+  #modal-nota-producto-nombre {
+    color: var(--cafe-oscuro);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+
+  #input-nota {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--cafe);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--cafe-oscuro);
+    margin-bottom: 14px;
+  }
+
+  #input-nota:focus {
+    outline: none;
+    border-color: var(--amarillo);
+  }
+
+  .modal-nota-botones {
+    display: flex;
+    gap: 10px;
+  }
+
+  .modal-nota-botones button {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #btn-nota-cancelar {
+    background: var(--beige);
+    color: var(--cafe-oscuro);
+  }
+
+  #btn-nota-agregar {
+    background: var(--cafe);
+    color: var(--beige-claro);
+  }
+
+  /* ===== MODAL SELECCIONAR MESA (1-20) ===== */
+  .modal-mesas-caja {
+    background: var(--beige-claro);
+    width: 420px;
+    max-width: 92%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+
+  .modal-mesas-contenido {
+    padding: 16px 18px;
+  }
+
+  .grid-mesas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .btn-mesa-num {
+    position: relative;
+    background: var(--celeste);
+    color: var(--cafe-oscuro);
+    border: none;
+    border-radius: 10px;
+    padding: 16px 4px;
+    font-weight: 800;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .btn-mesa-num.abierta {
+    background: #FFCC80;
+  }
+
+  .btn-mesa-num.activa {
+    background: var(--amarillo);
+    box-shadow: 0 0 0 2px var(--cafe-oscuro) inset;
+  }
+
+  .btn-mesa-num .dot-pausado {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #E65100;
+  }
+
+  .leyenda-mesas {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--cafe-oscuro);
+  }
+
+  .leyenda-mesas span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .leyenda-punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .btn-otra-orden {
+    width: 100%;
+    background: var(--cafe);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-otra-orden:hover {
+    background: var(--cafe-oscuro);
+  }
+
   /* ===== PANEL DE ADMINISTRADOR ===== */
   .modal-admin-caja {
     background: var(--beige-claro);
     width: 640px;
     max-width: 94%;
     max-height: 88vh;
+    max-height: 88dvh;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     overflow: hidden;
@@ -662,11 +889,30 @@
     margin-bottom: 14px;
   }
 
+  .admin-categoria-titulo-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
   .admin-categoria-titulo {
     color: var(--cafe-oscuro);
     font-weight: 700;
     font-size: 14px;
-    margin-bottom: 6px;
+  }
+
+  .btn-eliminar-categoria {
+    background: none;
+    border: none;
+    color: #D32F2F;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 2px 4px;
+    white-space: nowrap;
   }
 
   .admin-producto-fila {
@@ -695,29 +941,72 @@
     font-size: 11px;
   }
 
-  .tabla-historial {
-    width: 100%;
-    border-collapse: collapse;
+  .historial-dia-card {
+    background: var(--beige);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
   }
 
-  .tabla-historial th {
-    background: var(--cafe);
-    color: var(--beige-claro);
-    padding: 10px;
-    font-size: 13px;
-    text-align: left;
+  .historial-dia-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
   }
 
-  .tabla-historial td {
-    padding: 10px;
-    font-size: 14px;
+  .historial-dia-fecha {
     color: var(--cafe-oscuro);
-    border-bottom: 1px solid var(--beige);
+    font-weight: 700;
+    font-size: 15px;
   }
 
-  .tabla-historial .total-dia {
+  .historial-dia-total {
     color: #2E7D32;
     font-weight: 700;
+    font-size: 16px;
+  }
+
+  .historial-dia-pedidos {
+    color: var(--cafe);
+    opacity: 0.75;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .historial-dia-productos {
+    background: var(--beige-claro);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .historial-fila-producto {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--cafe-oscuro);
+    padding: 3px 0;
+  }
+
+  .historial-fila-producto:not(:last-child) {
+    border-bottom: 1px dashed var(--beige);
+  }
+
+  .btn-descargar-pdf {
+    width: 100%;
+    background: var(--cafe);
+    color: var(--beige-claro);
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-descargar-pdf:hover {
+    background: var(--cafe-oscuro);
   }
 
   .admin-vacio {
@@ -728,9 +1017,240 @@
     padding: 20px;
   }
 
+  /* ===== TICKET FINAL (pantalla + impresión) ===== */
+  /* La tarjeta del ticket ahora es un contenedor FIJO en pantalla: el
+     contenido (comandas + recibo) tiene su propio scroll interno, pero
+     los botones de Cerrar / Imprimir quedan siempre visibles abajo, sin
+     importar qué tan largo sea el ticket ni si la tablet tapa el borde
+     inferior con su barra de gestos. */
+  .modal-ticket-caja {
+    background: var(--beige-claro);
+    width: 320px;
+    max-width: 92%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ticket-scroll {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  #contenido-ticket-impreso {
+    font-family: 'Courier New', monospace;
+    padding: 18px 16px;
+    color: #222;
+    font-size: 13px;
+  }
+
+  #contenido-ticket-impreso .centrado {
+    text-align: center;
+  }
+
+  #contenido-ticket-impreso .nombre-restaurante {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  #contenido-ticket-impreso .linea-separadora {
+    border-top: 1px dashed #999;
+    margin: 8px 0;
+  }
+
+  #contenido-ticket-impreso .fila-articulo {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  /* Cada línea del recibo del cliente: nombre arriba, y debajo el precio
+     unitario junto con el subtotal de esa línea (ej. "2x Hamburguesa"
+     muestra cuánto vale una y cuánto valen las dos juntas). */
+  #contenido-ticket-impreso .fila-articulo-recibo {
+    margin-bottom: 6px;
+  }
+
+  #contenido-ticket-impreso .fila-articulo-precio {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    opacity: 0.75;
+    padding-left: 10px;
+  }
+
+  #contenido-ticket-impreso .fila-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 15px;
+    margin-top: 4px;
+  }
+
+  #contenido-ticket-impreso .info-encabezado {
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+
+  /* Mensaje de propina al final del recibo del cliente, con espacio en
+     blanco para que el cliente escriba el monto a mano (se le da un lapicero). */
+  #contenido-ticket-impreso .mensaje-propina {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  #contenido-ticket-impreso .linea-propina {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 14px;
+    letter-spacing: 1px;
+  }
+
+  /* Cada comanda/recibo es una "sección" en la vista previa de pantalla,
+     separada por una línea gruesa — es solo visual, cada una se imprime
+     por separado como un trabajo de impresión independiente. */
+  .seccion-ticket {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+
+  .seccion-ticket:not(:last-child) {
+    border-bottom: 3px solid var(--cafe);
+  }
+
+  .etiqueta-seccion {
+    text-align: center;
+    background: var(--cafe);
+    color: var(--beige-claro);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 4px;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* Barra de botones fija (footer), separada del área con scroll,
+     nunca se mueve ni se tapa aunque el ticket tenga muchas líneas. */
+  .ticket-botones {
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: var(--beige-claro);
+    border-top: 2px solid var(--beige);
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.06);
+  }
+
+  .ticket-botones button {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-ticket-cerrar {
+    background: var(--beige);
+    color: var(--cafe-oscuro);
+  }
+
+  .btn-ticket-imprimir {
+    background: var(--cafe);
+    color: var(--beige-claro);
+  }
+
+  /* ===== REPORTE DIARIO PARA EL CONTADOR (PDF) ===== */
+  /* Vive fuera de la pantalla siempre; solo se hace visible al imprimir */
+  #contenido-reporte-impreso {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 190mm;
+    font-family: Arial, sans-serif;
+    color: #222;
+    padding: 20px;
+  }
+
+  #contenido-reporte-impreso h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  #contenido-reporte-impreso .subtitulo-reporte {
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 16px;
+  }
+
+  #contenido-reporte-impreso table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+  }
+
+  #contenido-reporte-impreso th {
+    background: var(--cafe);
+    color: white;
+    text-align: left;
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  #contenido-reporte-impreso td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+    font-size: 13px;
+  }
+
+  #contenido-reporte-impreso .fila-total-reporte td {
+    font-weight: 700;
+    border-top: 2px solid #222;
+    border-bottom: none;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #contenido-ticket-impreso, #contenido-ticket-impreso *,
+    #contenido-reporte-impreso, #contenido-reporte-impreso * {
+      visibility: visible;
+    }
+    #contenido-ticket-impreso {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 58mm;
+    }
+    #contenido-reporte-impreso {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+    }
+  }
+
 </style>
 </head>
 <body>
+
+<!-- BARRA SUPERIOR: nombre del negocio, visible siempre al entrar -->
+<div class="marca-superior">
+  <span class="marca-texto">FRIEND'S A&amp;B</span>
+</div>
 
 <div class="app">
 
@@ -745,7 +1265,10 @@
 
   <!-- COLUMNA CENTRAL: PRODUCTOS -->
   <div class="productos-zona">
-    <h2 id="titulo-categoria">Selecciona una categoría</h2>
+    <div class="encabezado-productos">
+      <h2 id="titulo-categoria">Selecciona una categoría</h2>
+      <input type="text" id="input-buscador" class="input-buscador" placeholder="🔍 Buscar producto...">
+    </div>
     <div class="grid-productos" id="grid-productos">
       <p class="vacio-productos">Elige una categoría del menú izquierdo para ver los productos.</p>
     </div>
@@ -758,7 +1281,7 @@
     </div>
 
     <div class="ticket-header">
-      <input type="text" id="input-mesa" value="Mesa 1" />
+      <input type="text" id="input-mesa" value="Mesa 1" readonly />
       <button class="btn-conectar" id="btn-abrir-modal">🖨️ Conectar</button>
     </div>
 
@@ -832,122 +1355,204 @@
   </div>
 </div>
 
-<!-- PANEL DE ADMINISTRADOR -->
-<div class="modal-overlay" id="modal-admin-overlay">
-  <div class="modal-admin-caja">
+<!-- MODAL NOTA / COMENTARIO DE PRODUCTO (ej. "sin cebolla") -->
+<div class="modal-overlay" id="modal-nota-overlay">
+  <div class="modal-nota-caja">
     <div class="modal-titulo">
-      <h3>⚙️ Panel de Administrador</h3>
-      <button class="modal-cerrar" id="btn-cerrar-admin">✕</button>
+      <h3 id="modal-nota-titulo">Agregar producto</h3>
+      <button class="modal-cerrar" id="btn-cerrar-nota">✕</button>
     </div>
-
-    <div class="admin-tabs">
-      <button class="admin-tab-btn activa" id="tab-btn-productos">🍽️ Productos</button>
-      <button class="admin-tab-btn" id="tab-btn-historial">📅 Historial Semanal</button>
-    </div>
-
-    <div class="admin-body">
-
-      <!-- SECCIÓN: PRODUCTOS -->
-      <div class="admin-seccion activa" id="seccion-productos">
-        <div class="admin-form">
-          <select id="admin-categoria"></select>
-          <input type="text" id="admin-nueva-categoria" placeholder="O escribe categoría nueva">
-          <input type="text" id="admin-nombre" placeholder="Nombre del producto" class="full-width">
-          <input type="number" id="admin-precio" placeholder="Precio" min="0" step="0.01" class="full-width">
-          <button class="btn-agregar-producto" id="btn-agregar-producto">➕ Agregar Producto</button>
-        </div>
-
-        <div id="lista-admin-productos">
-          <!-- Generado por JS -->
-        </div>
+    <div class="modal-nota-contenido">
+      <p id="modal-nota-producto-nombre">Producto</p>
+      <input type="text" id="input-nota" placeholder="Ej: sin cebolla, término medio... (opcional)">
+      <div class="modal-nota-botones">
+        <button id="btn-nota-cancelar">Cancelar</button>
+        <button id="btn-nota-agregar">➕ Agregar</button>
       </div>
-
-      <!-- SECCIÓN: HISTORIAL -->
-      <div class="admin-seccion" id="seccion-historial">
-        <table class="tabla-historial">
-          <thead>
-            <tr><th>Fecha</th><th>Pedidos</th><th>Total</th></tr>
-          </thead>
-          <tbody id="cuerpo-tabla-historial">
-            <!-- Generado por JS -->
-          </tbody>
-        </table>
-      </div>
-
     </div>
   </div>
 </div>
 
+<!-- MODAL SELECCIONAR MESA (1 a 20) -->
+<div class="modal-overlay" id="modal-mesas-overlay">
+  <div class="modal-mesas-caja">
+    <div class="modal-titulo">
+      <h3>🪑 Seleccionar Mesa</h3>
+      <button class="modal-cerrar" id="btn-cerrar-mesas">✕</button>
+    </div>
+    <div class="modal-mesas-contenido">
+      <div class="leyenda-mesas">
+        <span><span class="leyenda-punto" style="background:var(--amarillo)"></span> Mesa activa</span>
+        <span><span class="leyenda-punto" style="background:#FFCC80"></span> Con pedido pendiente</span>
+        <span><span class="leyenda-punto" style="background:var(--celeste)"></span> Libre</span>
+      </div>
+      <div class="grid-mesas" id="grid-mesas">
+        <!-- Botones 1-20 generados por JS -->
+      </div>
+      <button class="btn-otra-orden" id="btn-otra-orden">🛍️ Otra orden (para llevar, delivery, etc.)</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL DE ADMINISTRADOR (solo consulta de ventas — el menú ya no se edita
+     desde aquí; cualquier cambio de productos se hace llamando al desarrollador) -->
+<div class="modal-overlay" id="modal-admin-overlay">
+  <div class="modal-admin-caja">
+    <div class="modal-titulo">
+      <h3>📅 Historial Semanal</h3>
+      <button class="modal-cerrar" id="btn-cerrar-admin">✕</button>
+    </div>
+
+    <div class="admin-body">
+      <div id="lista-historial-dias">
+        <!-- Generado por JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TICKET FINAL (se muestra al cobrar, y es lo único que se imprime) -->
+<div class="modal-overlay" id="modal-ticket-overlay">
+  <div class="modal-ticket-caja">
+    <div class="ticket-scroll">
+      <div id="contenido-ticket-impreso">
+        <!-- Generado por JS al cobrar -->
+      </div>
+    </div>
+    <div class="ticket-botones">
+      <button class="btn-ticket-cerrar" id="btn-ticket-cerrar">Cerrar</button>
+      <button class="btn-ticket-imprimir" id="btn-ticket-imprimir">🖨️ Imprimir Todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contenedor oculto: aquí se arma el reporte diario que se guarda como PDF -->
+<div id="contenido-reporte-impreso"></div>
+
 <script>
   // ===================== DATOS (EDITABLES) =====================
-  // Cada producto lleva "foto": la ruta donde debe ir su fotografía real dentro
-  // de la carpeta /imagenes. Mientras esa foto no exista, se ve un espacio con
-  // un ícono de cámara (📷) — en cuanto pongas el archivo con el nombre exacto,
-  // aparece la foto sola, sin tocar nada del código.
-  //
-  // MENU_BASE es el menú de fábrica (el que tú defines aquí en el código).
-  // Lo que agregue o borre el administrador desde la app se guarda aparte,
-  // en localStorage, y se combina con este al cargar la página.
+
+  // Nombre del negocio: aparece en la barra superior de la app y en el
+  // encabezado del ticket impreso.
+  const NOMBRE_RESTAURANTE = "FRIEND'S A&B";
+
+  
   const MENU_BASE = {
-    "Quesadillas": [
-      { nombre: "Quesadilla Sencilla", precio: 35, foto: "quesadilla-sencilla.jpg" },
-      { nombre: "Quesadilla con Pollo", precio: 45, foto: "quesadilla-pollo.jpg" },
-      { nombre: "Quesadilla con Champiñones", precio: 40, foto: "quesadilla-champinones.jpg" },
-      { nombre: "Quesadilla Especial", precio: 55, foto: "quesadilla-especial.jpg" },
-      { nombre: "Quesadilla con Carne Asada", precio: 50, foto: "quesadilla-carne-asada.jpg" },
-      { nombre: "Quesadilla con Camarón", precio: 58, foto: "quesadilla-camaron.jpg" },
-      { nombre: "Quesadilla de Frijol", precio: 32, foto: "quesadilla-frijol.jpg" },
-      { nombre: "Quesadilla con Chorizo", precio: 42, foto: "quesadilla-chorizo.jpg" },
-      { nombre: "Quesadilla Mixta", precio: 48, foto: "quesadilla-mixta.jpg" },
-      { nombre: "Quesadilla Vegetariana", precio: 38, foto: "quesadilla-vegetariana.jpg" }
+    "BEBIDAS CALIENTES": [
+      { nombre: "Capuchino de la casa", precio: 20, foto: "capuchino-de-la-casa.jpg" },
+      { nombre: "Café de máquina", precio: 15, foto: "cafe-de-maquina.jpg" },
+      { nombre: "Café con leche", precio: 15, foto: "cafe-con-leche.jpg" },
+      { nombre: "Café con cremora", precio: 10, foto: "cafe-con-cremora.jpg" },
+      { nombre: "Té de infusión", precio: 15, foto: "te-de-infusion.jpg" },
+      { nombre: "Moccachino de la casa", precio: 20, foto: "moccachino-de-la-casa.jpg" },
+      { nombre: "Chocolate", precio: 20, foto: "chocolate.jpg" }
     ],
-    "Nachos": [
-      { nombre: "Nachos Sencillos", precio: 50, foto: "nachos-sencillos.jpg" },
-      { nombre: "Nachos con Pollo", precio: 65, foto: "nachos-pollo.jpg" },
-      { nombre: "Nachos con Carne", precio: 70, foto: "nachos-carne.jpg" },
-      { nombre: "Nachos Supremos", precio: 85, foto: "nachos-supremos.jpg" },
-      { nombre: "Nachos con Queso Extra", precio: 60, foto: "nachos-queso-extra.jpg" },
-      { nombre: "Nachos con Frijol", precio: 55, foto: "nachos-frijol.jpg" },
-      { nombre: "Nachos con Jalapeño", precio: 62, foto: "nachos-jalapeno.jpg" },
-      { nombre: "Nachos con Camarón", precio: 90, foto: "nachos-camaron.jpg" },
-      { nombre: "Nachos Especiales de la Casa", precio: 95, foto: "nachos-especiales.jpg" },
-      { nombre: "Nachos Vegetarianos", precio: 58, foto: "nachos-vegetarianos.jpg" }
+    "CERVEZAS": [
+      { nombre: "Gallo", precio: 20, foto: "gallo.jpg" },
+      { nombre: "Corona", precio: 20, foto: "corona.jpg" },
+      { nombre: "Cabro Reserva", precio: 25, foto: "cabro-reserva.jpg" },
+      { nombre: "Michelada Gallo", precio: 30, foto: "michelada-gallo.jpg" },
+      { nombre: "Michelada Corona", precio: 30, foto: "michelada-corona.jpg" },
+      { nombre: "Mineral preparada", precio: 20, foto: "mineral-preparada.jpg" }
     ],
-    "Hamburguesas": [
-      { nombre: "Hamburguesa Clásica", precio: 60, foto: "hamburguesa-clasica.jpg" },
-      { nombre: "Hamburguesa con Queso", precio: 70, foto: "hamburguesa-queso.jpg" },
-      { nombre: "Hamburguesa Doble", precio: 90, foto: "hamburguesa-doble.jpg" },
-      { nombre: "Hamburguesa BBQ", precio: 95, foto: "hamburguesa-bbq.jpg" },
-      { nombre: "Hamburguesa Hawaiana", precio: 80, foto: "hamburguesa-hawaiana.jpg" },
-      { nombre: "Hamburguesa con Tocino", precio: 85, foto: "hamburguesa-tocino.jpg" },
-      { nombre: "Hamburguesa de Pollo", precio: 75, foto: "hamburguesa-pollo.jpg" },
-      { nombre: "Hamburguesa Vegetariana", precio: 65, foto: "hamburguesa-vegetariana.jpg" },
-      { nombre: "Hamburguesa Especial de la Casa", precio: 100, foto: "hamburguesa-especial-casa.jpg" },
-      { nombre: "Hamburguesa Doble Queso", precio: 98, foto: "hamburguesa-doble-queso.jpg" }
+    "BEBIDAS": [
+      { nombre: "Licuado pequeño", precio: 20, foto: "licuado-pequeno.jpg" },
+      { nombre: "Licuado grande", precio: 25, foto: "licuado-grande.jpg" },
+      { nombre: "Licuado mixto", precio: 30, foto: "licuado-mixto.jpg" },
+      { nombre: "Licuado galleta Oreo", precio: 30, foto: "licuado-galleta-oreo.jpg" },
+      { nombre: "Naranjada con soda", precio: 30, foto: "naranjada-con-soda.jpg" },
+      { nombre: "Fresa pintada", precio: 30, foto: "fresa-pintada.jpg" },
+      { nombre: "Gaseosa", precio: 15, foto: "gaseosa.jpg" },
+      { nombre: "Limonadas de fresa, tamarindo, mora, mandarina o mango", precio: 30, foto: "limonadas-de-fresa-tamarindo-mora-mandarina-o-mango.jpg" },
+      { nombre: "Cimarrona", precio: 30, foto: "cimarrona.jpg" },
+      { nombre: "Chocomilk", precio: 30, foto: "chocomilk.jpg" },
+      { nombre: "Piña colada", precio: 30, foto: "pina-colada.jpg" },
+      { nombre: "Smoothies", precio: 35, foto: "smoothies.jpg" },
+      { nombre: "Rosa jamaica", precio: 25, foto: "rosa-jamaica.jpg" },
+      { nombre: "Frapuchino", precio: 25, foto: "frapuchino.jpg" },
+      { nombre: "Mokafrape", precio: 30, foto: "mokafrape.jpg" }
     ],
-    "Bebidas Sin Alcohol": [
-      { nombre: "Agua Natural", precio: 15, foto: "agua-natural.jpg" },
-      { nombre: "Refresco de tamarindo", precio: 20, foto: "refresco-tamarindo.jpg" },
-      { nombre: "Limonada", precio: 25, foto: "limonada.jpg" },
-      { nombre: "Té Helado", precio: 22, foto: "te-helado.jpg" },
-      { nombre: "Horchata", precio: 24, foto: "horchata.jpg" },
-      { nombre: "Agua de Jamaica", precio: 22, foto: "jamaica.jpg" },
-      { nombre: "Naranjada", precio: 24, foto: "naranjada.jpg" },
-      { nombre: "Agua Mineral", precio: 18, foto: "agua-mineral.jpg" },
-      { nombre: "Café", precio: 18, foto: "cafe.jpg" },
-      { nombre: "Chocolate Caliente", precio: 26, foto: "chocolate-caliente.jpg" }
+    "COCTELES": [
+      { nombre: "Pitufo", precio: 30, foto: "pitufo.jpg" },
+      { nombre: "Pitufina", precio: 30, foto: "pitufina.jpg" },
+      { nombre: "Mister Tamarindo", precio: 25, foto: "mister-tamarindo.jpg" },
+      { nombre: "Besos de mora", precio: 25, foto: "besos-de-mora.jpg" },
+      { nombre: "Margarita clásica", precio: 30, foto: "margarita-clasica.jpg" },
+      { nombre: "Margarita de melocotón", precio: 30, foto: "margarita-de-melocoton.jpg" },
+      { nombre: "Mojito", precio: 25, foto: "mojito.jpg" },
+      { nombre: "Sangría", precio: 30, foto: "sangria.jpg" },
+      { nombre: "Piña colada especial", precio: 30, foto: "pina-colada-especial.jpg" },
+      { nombre: "Caipirihna", precio: 25, foto: "caipirihna.jpg" },
+      { nombre: "Naranja con pepita", precio: 25, foto: "naranja-con-pepita.jpg" },
+      { nombre: "Desarmador", precio: 25, foto: "desarmador.jpg" },
+      { nombre: "Cuba libre", precio: 20, foto: "cuba-libre.jpg" },
+      { nombre: "Perla negra", precio: 35, foto: "perla-negra.jpg" },
+      { nombre: "Ruso negro", precio: 30, foto: "ruso-negro.jpg" },
+      { nombre: "Ruso blanco", precio: 30, foto: "ruso-blanco.jpg" },
+      { nombre: "Copa de vino", precio: 25, foto: "copa-de-vino.jpg" }
     ],
-    "Bebidas Con Alcohol": [
-      { nombre: "Cerveza Nacional", precio: 35, foto: "cerveza-nacional.jpg" },
-      { nombre: "Michelada", precio: 45, foto: "michelada.jpg" },
-      { nombre: "Copa de Vino", precio: 60, foto: "copa-vino.jpg" },
-      { nombre: "Cocktail de la Casa", precio: 70, foto: "cocktail-casa.jpg" },
-      { nombre: "Cerveza Importada", precio: 50, foto: "cerveza-importada.jpg" },
-      { nombre: "Mojito", precio: 55, foto: "mojito.jpg" },
-      { nombre: "Margarita", precio: 58, foto: "margarita.jpg" },
-      { nombre: "Piña Colada", precio: 60, foto: "pina-colada.jpg" },
-      { nombre: "Ron con Coca", precio: 48, foto: "ron-coca.jpg" },
-      { nombre: "Tequila Sunrise", precio: 62, foto: "tequila-sunrise.jpg" }
+    "RON": [
+      { nombre: "Ron Bacardi", precio: 15, foto: "ron-bacardi.jpg" },
+      { nombre: "Venado especial", precio: 10, foto: "venado-especial.jpg" },
+      { nombre: "Botran XL", precio: 10, foto: "botran-xl.jpg" },
+      { nombre: "Botran 12 años", precio: 25, foto: "botran-12-anos.jpg" },
+      { nombre: "Zacapa Centenario", precio: 30, foto: "zacapa-centenario.jpg" }
+    ],
+    "WHISKY": [
+      { nombre: "Whisky de la casa", precio: 15, foto: "whisky-de-la-casa.jpg" },
+      { nombre: "Johnnie E. Negra", precio: 30, foto: "johnnie-e-negra.jpg" },
+      { nombre: "Johnnie E. Roja", precio: 25, foto: "johnnie-e-roja.jpg" },
+      { nombre: "Jack Daniel's", precio: 25, foto: "jack-daniels.jpg" },
+      { nombre: "Old Parr", precio: 30, foto: "old-parr.jpg" }
+    ],
+    "TEQUILA": [
+      { nombre: "Jose Cuervo Reposado", precio: 20, foto: "jose-cuervo-reposado.jpg" },
+      { nombre: "Jose Cuervo Blanco Clásico", precio: 20, foto: "jose-cuervo-blanco-clasico.jpg" },
+      { nombre: "Tequila 1800", precio: 35, foto: "tequila-1800.jpg" },
+      { nombre: "Tequila de la casa", precio: 15, foto: "tequila-de-la-casa.jpg" },
+      { nombre: "Mezcal", precio: 20, foto: "mezcal.jpg" }
+    ],
+    "ESPECIALIDADES": [
+      { nombre: "Camarones empanizado", precio: 65, foto: "camarones-empanizado.jpg" },
+      { nombre: "Alitas a la barbacoa", precio: 65, foto: "alitas-a-la-barbacoa.jpg" },
+      { nombre: "Costillas a la barbacoa", precio: 60, foto: "costillas-a-la-barbacoa.jpg" }
+    ],
+    "HAMBURGUESA (incluyen papas fritas o papas leys)": [
+      { nombre: "Hamburguesa c/ camarón", precio: 60, foto: "hamburguesa-c-camaron.jpg" },
+      { nombre: "Hamburguesa c/ tocino", precio: 55, foto: "hamburguesa-c-tocino.jpg" },
+      { nombre: "Quesoburguesa", precio: 30, foto: "quesoburguesa.jpg" },
+      { nombre: "Hamburguesa especial", precio: 35, foto: "hamburguesa-especial.jpg" },
+      { nombre: "Hamburguesa de pollo", precio: 45, foto: "hamburguesa-de-pollo.jpg" },
+      { nombre: "Cheese Burguer", precio: 45, foto: "cheese-burguer.jpg" },
+      { nombre: "Big Burguer", precio: 50, foto: "big-burguer.jpg" }
+    ],
+    "NACHOS": [
+      { nombre: "Nachos de la casa", precio: 40, foto: "nachos-de-la-casa.jpg" },
+      { nombre: "Nachos con lomito", precio: 50, foto: "nachos-con-lomito.jpg" },
+      { nombre: "Nachos con chorizo", precio: 40, foto: "nachos-con-chorizo.jpg" },
+      { nombre: "Nachos con pollo", precio: 45, foto: "nachos-con-pollo.jpg" }
+    ],
+    "REFACCIONES": [
+      { nombre: "Torta chapina", precio: 40, foto: "torta-chapina.jpg" },
+      { nombre: "Burrito de pollo", precio: 50, foto: "burrito-de-pollo.jpg" },
+      { nombre: "Burrito de res", precio: 50, foto: "burrito-de-res.jpg" },
+      { nombre: "Quesadilla de res", precio: 50, foto: "quesadilla-de-res.jpg" }
+    ],
+    "PAPAS": [
+      { nombre: "Papas locas", precio: 45, foto: "papas-locas.jpg" },
+      { nombre: "Papas con tocino", precio: 50, foto: "papas-con-tocino.jpg" },
+      { nombre: "Papas con carne", precio: 50, foto: "papas-con-carne.jpg" },
+      { nombre: "Salchipapa", precio: 45, foto: "salchipapa.jpg" },
+      { nombre: "Salchipapa con carne", precio: 50, foto: "salchipapa-con-carne.jpg" },
+      { nombre: "Papas normales", precio: 25, foto: "papas-normales.jpg" }
+    ],
+    "TACOS": [
+      { nombre: "Tacos de res", precio: 55, foto: "tacos-de-res.jpg" },
+      { nombre: "Tacos de pollo", precio: 55, foto: "tacos-de-pollo.jpg" },
+      { nombre: "Tacos de adobado", precio: 50, foto: "tacos-de-adobado.jpg" }
+    ],
+    "POSTRES": [
+      { nombre: "Crepa mixta", precio: 35, foto: "crepa-mixta.jpg" }
     ]
   };
 
@@ -1012,8 +1617,31 @@
   // "pedidos" guarda un carrito independiente por cada mesa/orden.
   // Cambiar de mesa NO borra lo que llevaba la anterior: queda pausada
   // ahí mismo hasta que el usuario vuelva a tocarla.
-  let pedidos = { "Mesa 1": [] };
-  let mesaActual = "Mesa 1";
+  //
+  // Además, cada cambio se guarda de inmediato en localStorage (disco de
+  // la tablet), para que si se va la luz o se cierra la app de golpe a
+  // medio pedido, al volver a abrir todo siga exactamente como estaba.
+  const CLAVE_PEDIDOS = 'pos_pedidos_en_curso';
+  const CLAVE_MESA_ACTUAL = 'pos_mesa_actual';
+
+  function cargarPedidosGuardados() {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(CLAVE_PEDIDOS));
+      if (guardado && Object.keys(guardado).length > 0) return guardado;
+    } catch {}
+    return { "Mesa 1": [] };
+  }
+
+  function guardarPedidosActuales() {
+    localStorage.setItem(CLAVE_PEDIDOS, JSON.stringify(pedidos));
+    localStorage.setItem(CLAVE_MESA_ACTUAL, mesaActual);
+  }
+
+  let pedidos = cargarPedidosGuardados();
+  let mesaActual = (() => {
+    const guardada = localStorage.getItem(CLAVE_MESA_ACTUAL);
+    return (guardada && pedidos[guardada]) ? guardada : Object.keys(pedidos)[0];
+  })();
   let categoriaActiva = null;
 
   // ===================== ELEMENTOS DOM =====================
@@ -1021,6 +1649,7 @@
   const listaCategoriasEl = document.getElementById('lista-categorias');
   const contProductos = document.getElementById('grid-productos');
   const tituloCategoria = document.getElementById('titulo-categoria');
+  const inputBuscador = document.getElementById('input-buscador');
   const listaTicket = document.getElementById('lista-ticket');
   const vacioTicketMsg = document.getElementById('vacio-ticket-msg');
   const totalTicketEl = document.getElementById('total-ticket');
@@ -1042,28 +1671,26 @@
 
   const modalAdminOverlay = document.getElementById('modal-admin-overlay');
   const btnCerrarAdmin = document.getElementById('btn-cerrar-admin');
-  const tabBtnProductos = document.getElementById('tab-btn-productos');
-  const tabBtnHistorial = document.getElementById('tab-btn-historial');
-  const seccionProductos = document.getElementById('seccion-productos');
-  const seccionHistorial = document.getElementById('seccion-historial');
+  const listaHistorialDias = document.getElementById('lista-historial-dias');
+  const contenidoReporteImpreso = document.getElementById('contenido-reporte-impreso');
 
-  const selectAdminCategoria = document.getElementById('admin-categoria');
-  const inputAdminNuevaCategoria = document.getElementById('admin-nueva-categoria');
-  const inputAdminNombre = document.getElementById('admin-nombre');
-  const inputAdminPrecio = document.getElementById('admin-precio');
-  const btnAgregarProducto = document.getElementById('btn-agregar-producto');
-  const listaAdminProductos = document.getElementById('lista-admin-productos');
-  const cuerpoTablaHistorial = document.getElementById('cuerpo-tabla-historial');
+  // Elementos del ticket final (pantalla + impresión)
+  const modalTicketOverlay = document.getElementById('modal-ticket-overlay');
+  const contenidoTicketImpreso = document.getElementById('contenido-ticket-impreso');
+  const btnTicketCerrar = document.getElementById('btn-ticket-cerrar');
+  const btnTicketImprimir = document.getElementById('btn-ticket-imprimir');
 
   // ===================== RENDER CATEGORIAS =====================
   function renderCategorias() {
     listaCategoriasEl.innerHTML = '';
     Object.keys(MENU).forEach(cat => {
+      if (MENU[cat].length === 0) return; // categorías sin productos no se muestran
       const btn = document.createElement('button');
       btn.className = 'btn-categoria' + (cat === categoriaActiva ? ' activa' : '');
       btn.textContent = cat;
       btn.addEventListener('click', () => {
         categoriaActiva = cat;
+        inputBuscador.value = '';
         renderCategorias();
         renderProductos(cat);
       });
@@ -1074,9 +1701,19 @@
   // ===================== RENDER PRODUCTOS =====================
   function renderProductos(categoria) {
     tituloCategoria.textContent = categoria;
+    pintarTarjetas(MENU[categoria]);
+  }
+
+  // Dibuja una lista plana de tarjetas de producto (se usa desde categorías y desde el buscador)
+  function pintarTarjetas(listaProductos) {
     contProductos.innerHTML = '';
 
-    MENU[categoria].forEach(prod => {
+    if (listaProductos.length === 0) {
+      contProductos.innerHTML = '<p class="vacio-productos">No se encontró ningún producto con ese nombre.</p>';
+      return;
+    }
+
+    listaProductos.forEach(prod => {
       const card = document.createElement('div');
       card.className = 'tarjeta-producto';
 
@@ -1089,46 +1726,147 @@
       card.innerHTML = `
         <div class="imagen-producto">${contenidoImagen}</div>
         <div class="nombre">${prod.nombre}</div>
-        <div class="precio">$${prod.precio.toFixed(2)}</div>
+        <div class="precio">Q${prod.precio.toFixed(2)}</div>
       `;
-      card.addEventListener('click', () => agregarAlCarrito(prod));
+      // Un solo toque agrega el producto directo al ticket (sin preguntar
+      // nada). Si el mesero necesita anotar algo como "sin cebolla", lo
+      // hace DESPUÉS, tocando el lápiz 📝 en la línea ya agregada al ticket.
+      card.addEventListener('click', () => agregarAlCarrito(prod, ''));
       contProductos.appendChild(card);
     });
   }
 
+  // Quita acentos y pasa a minúsculas, para que "camaron" también encuentre "Camarón"
+  function normalizarTexto(texto) {
+    return texto
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  // ===================== BUSCADOR =====================
+  inputBuscador.addEventListener('input', () => {
+    const texto = normalizarTexto(inputBuscador.value.trim());
+
+    if (texto === '') {
+      // Buscador vacío: se vuelve a la categoría que estaba activa
+      renderProductos(categoriaActiva);
+      return;
+    }
+
+    // Busca en TODAS las categorías, no solo en la que está abierta
+    const resultados = [];
+    Object.values(MENU).forEach(listaCategoria => {
+      listaCategoria.forEach(prod => {
+        if (normalizarTexto(prod.nombre).includes(texto)) {
+          resultados.push(prod);
+        }
+      });
+    });
+
+    tituloCategoria.textContent = `Resultados para "${inputBuscador.value.trim()}"`;
+    pintarTarjetas(resultados);
+  });
+
   // ===================== LOGICA DEL CARRITO =====================
-  function agregarAlCarrito(prod) {
+  // Cada línea del ticket tiene un id único, porque el mismo producto puede
+  // aparecer varias veces con comentarios distintos (ej. 2x Hamburguesa
+  // normal + 1x Hamburguesa "sin cebolla" son dos líneas separadas).
+  let contadorIdItem = 1;
+  function nuevoIdItem() {
+    return 'item-' + (contadorIdItem++);
+  }
+
+  function agregarAlCarrito(prod, nota) {
     const carrito = pedidos[mesaActual];
-    const existente = carrito.find(item => item.nombre === prod.nombre);
+    const notaLimpia = (nota || '').trim();
+    // Solo se combina con una línea existente si el producto Y el
+    // comentario son exactamente iguales.
+    const existente = carrito.find(item => item.nombre === prod.nombre && (item.nota || '') === notaLimpia);
     if (existente) {
       existente.cantidad += 1;
     } else {
-      carrito.push({ nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
+      carrito.push({ id: nuevoIdItem(), nombre: prod.nombre, precio: prod.precio, cantidad: 1, nota: notaLimpia });
     }
     renderTicket();
     renderTabsMesas();
   }
 
-  function cambiarCantidad(nombre, delta) {
+  function cambiarCantidad(id, delta) {
     let carrito = pedidos[mesaActual];
-    const item = carrito.find(i => i.nombre === nombre);
+    const item = carrito.find(i => i.id === id);
     if (!item) return;
     item.cantidad += delta;
     if (item.cantidad <= 0) {
-      pedidos[mesaActual] = carrito.filter(i => i.nombre !== nombre);
+      pedidos[mesaActual] = carrito.filter(i => i.id !== id);
     }
     renderTicket();
     renderTabsMesas();
   }
 
+  // ===================== MODAL DE COMENTARIO/NOTA =====================
+  // Ahora solo se usa para EDITAR el comentario de una línea que ya está
+  // en el ticket (botón 📝 de cada línea) — ya no se abre automáticamente
+  // al tocar un producto del menú.
+  const modalNotaOverlay = document.getElementById('modal-nota-overlay');
+  const modalNotaTitulo = document.getElementById('modal-nota-titulo');
+  const modalNotaProductoNombre = document.getElementById('modal-nota-producto-nombre');
+  const inputNota = document.getElementById('input-nota');
+  const btnCerrarNota = document.getElementById('btn-cerrar-nota');
+  const btnNotaCancelar = document.getElementById('btn-nota-cancelar');
+  const btnNotaAgregar = document.getElementById('btn-nota-agregar');
+
+  let itemIdParaEditar = null;    // id de una línea del ticket que se está editando
+
+  function abrirModalNotaParaEditar(id) {
+    const carrito = pedidos[mesaActual];
+    const item = carrito.find(i => i.id === id);
+    if (!item) return;
+    itemIdParaEditar = id;
+    modalNotaTitulo.textContent = 'Editar comentario';
+    modalNotaProductoNombre.textContent = item.nombre;
+    inputNota.value = item.nota || '';
+    btnNotaAgregar.textContent = '💾 Guardar';
+    modalNotaOverlay.classList.add('abierto');
+    inputNota.focus();
+  }
+
+  function cerrarModalNota() {
+    modalNotaOverlay.classList.remove('abierto');
+    itemIdParaEditar = null;
+  }
+
+  function confirmarModalNota() {
+    const texto = inputNota.value.trim();
+    if (itemIdParaEditar) {
+      const carrito = pedidos[mesaActual];
+      const item = carrito.find(i => i.id === itemIdParaEditar);
+      if (item) {
+        item.nota = texto;
+        renderTicket();
+      }
+    }
+    cerrarModalNota();
+  }
+
+  btnNotaAgregar.addEventListener('click', confirmarModalNota);
+  btnNotaCancelar.addEventListener('click', cerrarModalNota);
+  btnCerrarNota.addEventListener('click', cerrarModalNota);
+  modalNotaOverlay.addEventListener('click', (e) => {
+    if (e.target === modalNotaOverlay) cerrarModalNota();
+  });
+  inputNota.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') confirmarModalNota();
+  });
+
   function renderTicket() {
+    guardarPedidosActuales(); // respaldo automático en disco, por si se va la luz
     const carrito = pedidos[mesaActual];
     listaTicket.innerHTML = '';
 
     if (carrito.length === 0) {
       listaTicket.innerHTML = '<p class="vacio-ticket">El ticket está vacío.<br>Toca un producto para agregarlo.</p>';
       btnCobrar.disabled = true;
-      totalTicketEl.textContent = '$0.00';
+      totalTicketEl.textContent = 'Q0.00';
       return;
     }
 
@@ -1143,26 +1881,31 @@
       div.innerHTML = `
         <div class="item-info">
           <div class="nombre">${item.nombre}</div>
-          <div class="subtotal">$${item.precio.toFixed(2)} c/u — $${subtotal.toFixed(2)}</div>
+          ${item.nota ? `<div class="nota-item">📝 ${item.nota}</div>` : ''}
+          <div class="subtotal">Q${item.precio.toFixed(2)} c/u — Q${subtotal.toFixed(2)}</div>
         </div>
         <div class="item-controles">
-          <button class="btn-cantidad btn-menos" data-nombre="${item.nombre}">−</button>
+          <button class="btn-nota-editar" data-id="${item.id}" title="Agregar/editar comentario">📝</button>
+          <button class="btn-cantidad btn-menos" data-id="${item.id}">−</button>
           <span class="cantidad-num">${item.cantidad}</span>
-          <button class="btn-cantidad btn-mas" data-nombre="${item.nombre}">+</button>
+          <button class="btn-cantidad btn-mas" data-id="${item.id}">+</button>
         </div>
       `;
       listaTicket.appendChild(div);
     });
 
-    // Listeners de + y -
+    // Listeners de + , - y editar comentario
     listaTicket.querySelectorAll('.btn-mas').forEach(btn => {
-      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.nombre, 1));
+      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.id, 1));
     });
     listaTicket.querySelectorAll('.btn-menos').forEach(btn => {
-      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.nombre, -1));
+      btn.addEventListener('click', () => cambiarCantidad(btn.dataset.id, -1));
+    });
+    listaTicket.querySelectorAll('.btn-nota-editar').forEach(btn => {
+      btn.addEventListener('click', () => abrirModalNotaParaEditar(btn.dataset.id));
     });
 
-    totalTicketEl.textContent = '$' + total.toFixed(2);
+    totalTicketEl.textContent = 'Q' + total.toFixed(2);
     btnCobrar.disabled = false;
   }
 
@@ -1179,11 +1922,11 @@
       tabsMesas.appendChild(tab);
     });
 
-    const btnNueva = document.createElement('button');
-    btnNueva.className = 'tab-mesa tab-nueva';
-    btnNueva.textContent = '➕ Nueva';
-    btnNueva.addEventListener('click', crearNuevaMesa);
-    tabsMesas.appendChild(btnNueva);
+    const btnMesas = document.createElement('button');
+    btnMesas.className = 'tab-mesa tab-nueva';
+    btnMesas.textContent = '🪑 Mesas';
+    btnMesas.addEventListener('click', abrirModalMesas);
+    tabsMesas.appendChild(btnMesas);
   }
 
   function cambiarMesa(nombre) {
@@ -1195,36 +1938,58 @@
     renderTicket();
   }
 
-  function crearNuevaMesa() {
-    let contador = Object.keys(pedidos).length + 1;
-    let sugerido = `Mesa ${contador}`;
-    while (pedidos[sugerido]) {
-      contador++;
-      sugerido = `Mesa ${contador}`;
+  // ===================== SELECTOR DE MESAS (1 a 20) =====================
+  const TOTAL_MESAS = 20;
+
+  const modalMesasOverlay = document.getElementById('modal-mesas-overlay');
+  const btnCerrarMesas = document.getElementById('btn-cerrar-mesas');
+  const gridMesas = document.getElementById('grid-mesas');
+  const btnOtraOrden = document.getElementById('btn-otra-orden');
+
+  function abrirModalMesas() {
+    renderGridMesas();
+    modalMesasOverlay.classList.add('abierto');
+  }
+
+  function renderGridMesas() {
+    gridMesas.innerHTML = '';
+    for (let n = 1; n <= TOTAL_MESAS; n++) {
+      const nombreMesa = `Mesa ${n}`;
+      const tieneItems = !!(pedidos[nombreMesa] && pedidos[nombreMesa].length > 0);
+      const btn = document.createElement('button');
+      btn.className = 'btn-mesa-num'
+        + (nombreMesa === mesaActual ? ' activa' : '')
+        + (tieneItems ? ' abierta' : '');
+      btn.innerHTML = `${n}${tieneItems ? '<span class="dot-pausado" title="Tiene productos pendientes"></span>' : ''}`;
+      btn.addEventListener('click', () => {
+        if (!pedidos[nombreMesa]) pedidos[nombreMesa] = [];
+        cambiarMesa(nombreMesa);
+        modalMesasOverlay.classList.remove('abierto');
+      });
+      gridMesas.appendChild(btn);
     }
-    const nombre = prompt('Nombre para la nueva mesa/orden:', sugerido);
+  }
+
+  btnCerrarMesas.addEventListener('click', () => {
+    modalMesasOverlay.classList.remove('abierto');
+  });
+
+  modalMesasOverlay.addEventListener('click', (e) => {
+    if (e.target === modalMesasOverlay) modalMesasOverlay.classList.remove('abierto');
+  });
+
+  // Para pedidos que no son una mesa numerada (para llevar, delivery, etc.)
+  btnOtraOrden.addEventListener('click', () => {
+    const nombre = prompt('Nombre para la nueva orden (ej: Para llevar 1, Delivery):', '');
     if (!nombre) return;
     if (pedidos[nombre]) {
       cambiarMesa(nombre);
+      modalMesasOverlay.classList.remove('abierto');
       return;
     }
     pedidos[nombre] = [];
     cambiarMesa(nombre);
-  }
-
-  // Permite renombrar la mesa activa escribiendo en el campo de arriba
-  inputMesa.addEventListener('change', () => {
-    const nuevoNombre = inputMesa.value.trim();
-    if (!nuevoNombre || nuevoNombre === mesaActual) return;
-    if (pedidos[nuevoNombre]) {
-      alert('Ya existe una mesa/orden con ese nombre.');
-      inputMesa.value = mesaActual;
-      return;
-    }
-    pedidos[nuevoNombre] = pedidos[mesaActual];
-    delete pedidos[mesaActual];
-    mesaActual = nuevoNombre;
-    renderTabsMesas();
+    modalMesasOverlay.classList.remove('abierto');
   });
 
   // ===================== COBRAR =====================
@@ -1233,9 +1998,9 @@
     if (carrito.length === 0) return;
     const mesa = mesaActual;
     const total = carrito.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
-    alert(`✅ Cobro exitoso\n\n${mesa}\nTotal: $${total.toFixed(2)}\n\n¡Ticket generado correctamente!`);
 
-    registrarVentaEnHistorial(total);
+    mostrarTicketFinal(mesa, carrito, total);
+    registrarVentaEnHistorial(carrito, total);
 
     // Al cobrar, esa mesa/orden se cierra por completo
     delete pedidos[mesaActual];
@@ -1252,6 +2017,168 @@
     renderTabsMesas();
     renderTicket();
   });
+
+  // ===================== ESTACIONES (para separar las comandas) =====================
+  // Las categorías de bebidas / bar van a la comanda "Bebidas"; el resto
+  // (comida) va a la comanda "Cocina". Se revisa primero contra la lista
+  // explícita de categorías de bar, y como respaldo también se manda a
+  // Bebidas cualquier categoría cuyo nombre contenga la palabra "bebida"
+  // (por si agregas una categoría nueva desde el panel de administrador).
+  const CATEGORIAS_DE_BAR = [
+    "bebidas calientes", "cervezas", "bebidas", "cocteles", "cócteles",
+    "ron", "whisky", "tequila"
+  ];
+
+  function esCategoriaDeBebidas(categoria) {
+    const cat = categoria.toLowerCase();
+    return CATEGORIAS_DE_BAR.includes(cat) || cat.includes('bebida');
+  }
+
+  function obtenerCategoriaDeProducto(nombre) {
+    for (const cat of Object.keys(MENU)) {
+      if (MENU[cat].some(p => p.nombre === nombre)) return cat;
+    }
+    return null;
+  }
+
+  // Arma el recibo del cliente (con precios) y, si aplica, las comandas de
+  // cocina y bebidas (solo nombre y cantidad, sin precios) — todo en una
+  // sola ventana con salto de página entre cada una, lista para imprimir
+  // las 3 de un solo tirón.
+  // Guarda las 3 partes del ticket ya armadas, listas para imprimirse una
+  // por una (con tiempo de por medio para poder cortar el papel).
+  let partesTicketPendiente = null;
+
+  function mostrarTicketFinal(mesa, carrito, total) {
+    const ahora = new Date();
+    const fecha = ahora.toLocaleDateString('es-GT');
+    const hora = ahora.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
+
+    // Separar los productos del carrito por estación
+    const itemsCocina = [];
+    const itemsBebidas = [];
+    carrito.forEach(item => {
+      const categoria = obtenerCategoriaDeProducto(item.nombre);
+      if (categoria && esCategoriaDeBebidas(categoria)) {
+        itemsBebidas.push(item);
+      } else {
+        itemsCocina.push(item);
+      }
+    });
+
+    // Las comandas de cocina/bebidas van simples a propósito: solo la mesa
+    // y qué se pide — el cocinero/bartender no necesita fecha, hora ni precios.
+    const armarComanda = (etiqueta, items) => {
+      if (items.length === 0) return '';
+      const filas = items.map(item => `
+        <div class="fila-articulo">
+          <span>${item.cantidad}x ${item.nombre}${item.nota ? ' — ' + item.nota.toUpperCase() : ''}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="etiqueta-seccion">${etiqueta}</div>
+        <div class="info-encabezado">Mesa: ${mesa}</div>
+        <div class="linea-separadora"></div>
+        ${filas}
+      `;
+    };
+
+    // El recibo del cliente sí lleva el desglose completo: cada línea
+    // muestra el precio unitario y, aparte, el subtotal de esa línea
+    // (así "2x Hamburguesa" deja claro cuánto vale una y cuánto las dos).
+    const filasRecibo = carrito.map(item => {
+      const subtotal = item.precio * item.cantidad;
+      return `
+        <div class="fila-articulo-recibo">
+          <div>${item.cantidad}x ${item.nombre}${item.nota ? ' (' + item.nota + ')' : ''}</div>
+          <div class="fila-articulo-precio">
+            <span>Q${item.precio.toFixed(2)} c/u</span>
+            <span>Q${subtotal.toFixed(2)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const reciboCliente = `
+      <div class="centrado">
+        <div class="nombre-restaurante">${NOMBRE_RESTAURANTE}</div>
+      </div>
+      <div class="linea-separadora"></div>
+      <div class="info-encabezado">Fecha: ${fecha}</div>
+      <div class="info-encabezado">Hora: ${hora}</div>
+      <div class="info-encabezado">Mesa: ${mesa}</div>
+      <div class="linea-separadora"></div>
+      ${filasRecibo}
+      <div class="linea-separadora"></div>
+      <div class="fila-total">
+        <span>TOTAL:</span>
+        <span>Q${total.toFixed(2)}</span>
+      </div>
+      <div class="linea-separadora"></div>
+      <div class="centrado">¡Gracias por su visita!</div>
+      <div class="mensaje-propina">
+        <div>¿Le gustó nuestro servicio?</div>
+        <div>Su propina es bienvenida aquí 🖊️</div>
+      </div>
+      <div class="linea-propina">Propina: Q_______________</div>
+    `;
+
+    const cocinaHTML = armarComanda('COMANDA · COCINA', itemsCocina);
+    const bebidasHTML = armarComanda('COMANDA · BEBIDAS', itemsBebidas);
+
+    // Se guardan por separado (no las 3 pegadas) porque cada una se va a
+    // imprimir como un trabajo de impresión independiente, con pausa entre
+    // cada una para que dé tiempo de cortar el papel.
+    partesTicketPendiente = [cocinaHTML, bebidasHTML, reciboCliente].filter(Boolean);
+
+    // Vista previa en pantalla: se ven las 3 apiladas, una debajo de otra,
+    // separadas por una línea gruesa — solo para que el mesero revise antes
+    // de mandar a imprimir.
+    contenidoTicketImpreso.innerHTML = partesTicketPendiente
+      .map(parte => `<div class="seccion-ticket">${parte}</div>`)
+      .join('');
+
+    // Siempre arranca viendo el inicio del ticket, con los botones ya
+    // visibles abajo (no forman parte del área con scroll).
+    document.querySelector('.ticket-scroll').scrollTop = 0;
+    modalTicketOverlay.classList.add('abierto');
+  }
+
+  btnTicketCerrar.addEventListener('click', () => {
+    modalTicketOverlay.classList.remove('abierto');
+  });
+
+  modalTicketOverlay.addEventListener('click', (e) => {
+    if (e.target === modalTicketOverlay) modalTicketOverlay.classList.remove('abierto');
+  });
+
+  // Cuánto se espera entre cada ticket impreso, para dar tiempo de cortar
+  // el papel a mano antes de que salga el siguiente.
+  const PAUSA_ENTRE_TICKETS_MS = 4000;
+
+  btnTicketImprimir.addEventListener('click', () => {
+    if (!partesTicketPendiente || partesTicketPendiente.length === 0) return;
+    imprimirEnSecuencia(partesTicketPendiente, 0);
+  });
+
+  function imprimirEnSecuencia(partes, indice) {
+    // Si el mesero cerró la ventana a medio proceso, no seguimos imprimiendo.
+    if (!modalTicketOverlay.classList.contains('abierto')) return;
+    if (indice >= partes.length) return;
+
+    contenidoTicketImpreso.innerHTML = partes[indice];
+
+    // Pequeña pausa para que el navegador termine de pintar el contenido
+    // antes de mandarlo a imprimir.
+    setTimeout(() => {
+      window.print();
+      const quedanMas = indice + 1 < partes.length;
+      if (quedanMas) {
+        setTimeout(() => imprimirEnSecuencia(partes, indice + 1), PAUSA_ENTRE_TICKETS_MS);
+      }
+    }, 150);
+  }
 
   // ===================== MODAL BLUETOOTH =====================
   btnAbrirModal.addEventListener('click', () => {
@@ -1273,19 +2200,29 @@
   });
 
   // ===================== HISTORIAL SEMANAL =====================
-  function registrarVentaEnHistorial(total) {
+  function registrarVentaEnHistorial(carrito, total) {
     const hoy = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
     let historial = [];
     try { historial = JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []; }
     catch { historial = []; }
 
-    const diaExistente = historial.find(h => h.fecha === hoy);
-    if (diaExistente) {
-      diaExistente.total += total;
-      diaExistente.pedidos += 1;
-    } else {
-      historial.push({ fecha: hoy, total: total, pedidos: 1 });
+    let diaExistente = historial.find(h => h.fecha === hoy);
+    if (!diaExistente) {
+      diaExistente = { fecha: hoy, total: 0, pedidos: 0, productos: {} };
+      historial.push(diaExistente);
     }
+
+    diaExistente.total += total;
+    diaExistente.pedidos += 1;
+
+    // Sumamos cada producto vendido al desglose del día (para el contador)
+    carrito.forEach(item => {
+      if (!diaExistente.productos[item.nombre]) {
+        diaExistente.productos[item.nombre] = { cantidad: 0, precio: item.precio, subtotal: 0 };
+      }
+      diaExistente.productos[item.nombre].cantidad += item.cantidad;
+      diaExistente.productos[item.nombre].subtotal += item.precio * item.cantidad;
+    });
 
     // Solo se conserva la última semana (7 días más recientes)
     historial.sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -1294,120 +2231,91 @@
     localStorage.setItem(CLAVE_HISTORIAL, JSON.stringify(historial));
   }
 
-  function renderHistorial() {
-    let historial = [];
-    try { historial = JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []; }
-    catch { historial = []; }
+  function cargarHistorial() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []; }
+    catch { return []; }
+  }
 
+  function renderHistorial() {
+    const historial = cargarHistorial();
     historial.sort((a, b) => b.fecha.localeCompare(a.fecha));
 
     if (historial.length === 0) {
-      cuerpoTablaHistorial.innerHTML = '<tr><td colspan="3" class="admin-vacio">Todavía no hay ventas registradas esta semana.</td></tr>';
+      listaHistorialDias.innerHTML = '<p class="admin-vacio">Todavía no hay ventas registradas esta semana.</p>';
       return;
     }
 
-    cuerpoTablaHistorial.innerHTML = historial.map(h => `
-      <tr>
-        <td>${h.fecha}</td>
-        <td>${h.pedidos}</td>
-        <td class="total-dia">$${h.total.toFixed(2)}</td>
-      </tr>
-    `).join('');
-  }
+    listaHistorialDias.innerHTML = historial.map(dia => {
+      const filasProductos = Object.entries(dia.productos || {})
+        .sort((a, b) => b[1].cantidad - a[1].cantidad) // más vendido primero
+        .map(([nombre, datos]) => `
+          <div class="historial-fila-producto">
+            <span>${datos.cantidad}x ${nombre} (Q${datos.precio.toFixed(2)} c/u)</span>
+            <span>Q${datos.subtotal.toFixed(2)}</span>
+          </div>
+        `).join('');
 
-  // ===================== PANEL ADMIN: PRODUCTOS =====================
-  function renderSelectCategorias() {
-    selectAdminCategoria.innerHTML = Object.keys(MENU)
-      .map(cat => `<option value="${cat}">${cat}</option>`)
-      .join('');
-  }
+      return `
+        <div class="historial-dia-card">
+          <div class="historial-dia-header">
+            <span class="historial-dia-fecha">📅 ${dia.fecha}</span>
+            <span class="historial-dia-total">Q${dia.total.toFixed(2)}</span>
+          </div>
+          <div class="historial-dia-pedidos">${dia.pedidos} pedido(s) cobrado(s)</div>
+          <div class="historial-dia-productos">
+            ${filasProductos || '<div class="historial-fila-producto">Sin detalle disponible</div>'}
+          </div>
+          <button class="btn-descargar-pdf" data-fecha="${dia.fecha}">📄 Guardar este día en PDF</button>
+        </div>
+      `;
+    }).join('');
 
-  // Convierte un nombre de producto en un nombre de archivo simple:
-  // sin acentos, sin mayúsculas, sin espacios (ej. "Torta de Jamón" -> "torta-de-jamon")
-  function generarNombreFoto(nombre) {
-    const limpio = nombre
-      .toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quita acentos
-      .replace(/[^a-z0-9\s-]/g, '')
-      .trim()
-      .replace(/\s+/g, '-');
-    return `imagenes/${limpio}.jpg`;
-  }
-
-  function renderListaAdminProductos() {
-    listaAdminProductos.innerHTML = '';
-    Object.keys(MENU).forEach(cat => {
-      if (MENU[cat].length === 0) return;
-
-      const grupo = document.createElement('div');
-      grupo.className = 'admin-categoria-grupo';
-
-      const titulo = document.createElement('div');
-      titulo.className = 'admin-categoria-titulo';
-      titulo.textContent = cat;
-      grupo.appendChild(titulo);
-
-      MENU[cat].forEach(prod => {
-        const fila = document.createElement('div');
-        fila.className = 'admin-producto-fila';
-        fila.innerHTML = `
-          <span>${prod.nombre} — $${prod.precio.toFixed(2)}<br><small class="ruta-foto">📁 ${prod.foto || 'sin foto asignada'}</small></span>
-          <button class="btn-eliminar-producto" data-nombre="${prod.nombre}">🗑️</button>
-        `;
-        grupo.appendChild(fila);
-      });
-
-      listaAdminProductos.appendChild(grupo);
-    });
-
-    listaAdminProductos.querySelectorAll('.btn-eliminar-producto').forEach(btn => {
-      btn.addEventListener('click', () => eliminarProducto(btn.dataset.nombre));
+    listaHistorialDias.querySelectorAll('.btn-descargar-pdf').forEach(btn => {
+      btn.addEventListener('click', () => generarReporteDiaPDF(btn.dataset.fecha));
     });
   }
 
-  function eliminarProducto(nombre) {
-    if (!confirm(`¿Seguro que quieres eliminar "${nombre}" del menú?`)) return;
-    const eliminados = cargarEliminados();
-    eliminados.push(nombre);
-    guardarEliminados(eliminados);
-    refrescarMenuCompleto();
-  }
+  // Arma un reporte de ese día (para el contador) y abre el diálogo de
+  // impresión de Android — ahí se elige "Guardar como PDF". El nombre que
+  // sugiere para el archivo es la fecha del día.
+  function generarReporteDiaPDF(fecha) {
+    const historial = cargarHistorial();
+    const dia = historial.find(h => h.fecha === fecha);
+    if (!dia) return;
 
-  btnAgregarProducto.addEventListener('click', () => {
-    const categoriaNueva = inputAdminNuevaCategoria.value.trim();
-    const categoria = categoriaNueva || selectAdminCategoria.value;
-    const nombre = inputAdminNombre.value.trim();
-    const precio = parseFloat(inputAdminPrecio.value);
+    const filas = Object.entries(dia.productos || {})
+      .sort((a, b) => b[1].cantidad - a[1].cantidad)
+      .map(([nombre, datos]) => `
+        <tr>
+          <td>${nombre}</td>
+          <td>${datos.cantidad}</td>
+          <td>Q${datos.precio.toFixed(2)}</td>
+          <td>Q${datos.subtotal.toFixed(2)}</td>
+        </tr>
+      `).join('');
 
-    if (!categoria || !nombre || isNaN(precio) || precio < 0) {
-      alert('Revisa los datos: falta categoría, nombre, o el precio no es válido.');
-      return;
-    }
+    contenidoReporteImpreso.innerHTML = `
+      <h1>${NOMBRE_RESTAURANTE}</h1>
+      <div class="subtitulo-reporte">Reporte de ventas — ${fecha} · ${dia.pedidos} pedido(s) cobrado(s)</div>
+      <table>
+        <thead>
+          <tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+          ${filas}
+          <tr class="fila-total-reporte">
+            <td colspan="3">TOTAL DEL DÍA</td>
+            <td>Q${dia.total.toFixed(2)}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
 
-    const foto = generarNombreFoto(nombre);
-    const extra = cargarProductosExtra();
-    extra.push({ categoria, nombre, precio, foto });
-    guardarProductosExtra(extra);
-
-    // Limpiar el formulario
-    inputAdminNuevaCategoria.value = '';
-    inputAdminNombre.value = '';
-    inputAdminPrecio.value = '';
-
-    refrescarMenuCompleto();
-    alert(`✅ "${nombre}" se agregó a "${categoria}".\n\nCuando tengas su foto, guárdala como:\n${foto}`);
-  });
-
-  // Vuelve a construir el menú completo (base + extra - eliminados) y refresca toda la pantalla
-  function refrescarMenuCompleto() {
-    MENU = construirMenu();
-    if (!MENU[categoriaActiva]) {
-      categoriaActiva = Object.keys(MENU)[0];
-    }
-    renderCategorias();
-    renderProductos(categoriaActiva);
-    renderSelectCategorias();
-    renderListaAdminProductos();
+    // El navegador sugiere el título de la página como nombre de archivo al guardar en PDF
+    const tituloOriginal = document.title;
+    document.title = fecha;
+    window.print();
+    document.title = tituloOriginal;
   }
 
   // ===================== PANEL ADMIN: PIN Y NAVEGACIÓN =====================
@@ -1428,8 +2336,6 @@
   function intentarEntrarAdmin() {
     if (inputPin.value === PIN_ADMIN) {
       modalPinOverlay.classList.remove('abierto');
-      renderSelectCategorias();
-      renderListaAdminProductos();
       renderHistorial();
       modalAdminOverlay.classList.add('abierto');
     } else {
@@ -1452,30 +2358,26 @@
     if (e.target === modalAdminOverlay) modalAdminOverlay.classList.remove('abierto');
   });
 
-  tabBtnProductos.addEventListener('click', () => {
-    tabBtnProductos.classList.add('activa');
-    tabBtnHistorial.classList.remove('activa');
-    seccionProductos.classList.add('activa');
-    seccionHistorial.classList.remove('activa');
-  });
-
-  tabBtnHistorial.addEventListener('click', () => {
-    tabBtnHistorial.classList.add('activa');
-    tabBtnProductos.classList.remove('activa');
-    seccionHistorial.classList.add('activa');
-    seccionProductos.classList.remove('activa');
-    renderHistorial();
-  });
-
   // ===================== INICIALIZACIÓN =====================
   renderCategorias();
-  // Selecciona la primera categoría por defecto
-  const primeraCategoria = Object.keys(MENU)[0];
+  // Selecciona la primera categoría que sí tenga productos
+  const primeraCategoria = Object.keys(MENU).find(cat => MENU[cat].length > 0);
   categoriaActiva = primeraCategoria;
   renderCategorias();
-  renderProductos(primeraCategoria);
+  if (primeraCategoria) renderProductos(primeraCategoria);
+  inputMesa.value = mesaActual; // por si se restauró una mesa distinta a "Mesa 1"
   renderTabsMesas();
   renderTicket();
+
+  // ===================== INSTALAR COMO APP (PWA) =====================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {
+        // Si falla (ej. abierto como archivo local sin servidor), no pasa nada:
+        // la app funciona igual, solo no queda instalable ni con caché offline.
+      });
+    });
+  }
 </script>
 
 </body>
