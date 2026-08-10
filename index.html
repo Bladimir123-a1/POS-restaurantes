@@ -392,6 +392,30 @@
     margin: 2px 0;
   }
 
+  .tag-enviado {
+    display: inline-block;
+    background: #C8E6C9;
+    color: #2E7D32;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .tag-parcial {
+    display: inline-block;
+    background: #FFE0B2;
+    color: #E65100;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
   .btn-nota-editar {
     background: none;
     border: none;
@@ -409,6 +433,29 @@
     padding-bottom: max(14px, env(safe-area-inset-bottom));
     border-top: 2px solid var(--beige);
     background: var(--beige-claro);
+  }
+
+  .botones-enviar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .btn-enviar-estacion {
+    flex: 1;
+    background: var(--celeste);
+    color: var(--cafe-oscuro);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-enviar-estacion:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .ticket-total {
@@ -1116,6 +1163,14 @@
     letter-spacing: 1px;
   }
 
+  #contenido-ticket-impreso .aviso-legal {
+    text-align: center;
+    font-size: 9px;
+    color: #777;
+    margin-top: 14px;
+    line-height: 1.4;
+  }
+
   /* Cada comanda/recibo es una "sección" en la vista previa de pantalla,
      separada por una línea gruesa — es solo visual, cada una se imprime
      por separado como un trabajo de impresión independiente. */
@@ -1233,7 +1288,7 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 58mm;
+      width: 72mm; /* ancho real de impresión de la BROCS AB-90H, según su auto-diagnóstico */
     }
     #contenido-reporte-impreso {
       position: absolute;
@@ -1290,11 +1345,15 @@
     </div>
 
     <div class="ticket-footer">
+      <div class="botones-enviar">
+        <button class="btn-enviar-estacion" id="btn-enviar-cocina" disabled>📨 Enviar Cocina</button>
+        <button class="btn-enviar-estacion" id="btn-enviar-bar" disabled>📨 Enviar Bar</button>
+      </div>
       <div class="ticket-total">
         <span>Total:</span>
         <span id="total-ticket">Q0.00</span>
       </div>
-      <button class="btn-cobrar" id="btn-cobrar" disabled>COBRAR Y GENERAR TICKET</button>
+      <button class="btn-cobrar" id="btn-cobrar" disabled>🧾 COBRAR Y GENERAR TICKET</button>
     </div>
   </div>
 
@@ -1654,6 +1713,8 @@
   const vacioTicketMsg = document.getElementById('vacio-ticket-msg');
   const totalTicketEl = document.getElementById('total-ticket');
   const btnCobrar = document.getElementById('btn-cobrar');
+  const btnEnviarCocina = document.getElementById('btn-enviar-cocina');
+  const btnEnviarBar = document.getElementById('btn-enviar-bar');
   const inputMesa = document.getElementById('input-mesa');
   const tabsMesas = document.getElementById('tabs-mesas');
 
@@ -1785,7 +1846,10 @@
     if (existente) {
       existente.cantidad += 1;
     } else {
-      carrito.push({ id: nuevoIdItem(), nombre: prod.nombre, precio: prod.precio, cantidad: 1, nota: notaLimpia });
+      // enviadoCocina/enviadoBebidas cuentan cuántas unidades de esta línea
+      // ya se mandaron a imprimir a esa estación — así "Enviar a Cocina/Bar"
+      // solo manda lo nuevo la próxima vez, no todo de nuevo.
+      carrito.push({ id: nuevoIdItem(), nombre: prod.nombre, precio: prod.precio, cantidad: 1, nota: notaLimpia, enviadoCocina: 0, enviadoBebidas: 0 });
     }
     renderTicket();
     renderTabsMesas();
@@ -1798,6 +1862,11 @@
     item.cantidad += delta;
     if (item.cantidad <= 0) {
       pedidos[mesaActual] = carrito.filter(i => i.id !== id);
+    } else {
+      // Si se reduce la cantidad por debajo de lo ya enviado, no tiene
+      // sentido seguir contando de más — lo topamos a la cantidad actual.
+      if (item.enviadoCocina > item.cantidad) item.enviadoCocina = item.cantidad;
+      if (item.enviadoBebidas > item.cantidad) item.enviadoBebidas = item.cantidad;
     }
     renderTicket();
     renderTabsMesas();
@@ -1866,6 +1935,8 @@
     if (carrito.length === 0) {
       listaTicket.innerHTML = '<p class="vacio-ticket">El ticket está vacío.<br>Toca un producto para agregarlo.</p>';
       btnCobrar.disabled = true;
+      btnEnviarCocina.disabled = true;
+      btnEnviarBar.disabled = true;
       totalTicketEl.textContent = 'Q0.00';
       return;
     }
@@ -1876,11 +1947,22 @@
       const subtotal = item.precio * item.cantidad;
       total += subtotal;
 
+      // Indicador de qué tan enviado está esta línea a su estación
+      // correspondiente (cocina o bar), para que el mesero vea de un
+      // vistazo qué falta por mandar.
+      const categoria = obtenerCategoriaDeProducto(item.nombre);
+      const esBebida = categoria && esCategoriaDeBebidas(categoria);
+      const enviado = esBebida ? (item.enviadoBebidas || 0) : (item.enviadoCocina || 0);
+      const pendiente = item.cantidad - enviado;
+      const tagEstado = pendiente <= 0
+        ? '<span class="tag-enviado">✓ enviado</span>'
+        : (enviado > 0 ? `<span class="tag-parcial">${pendiente} nuevo(s) sin enviar</span>` : '');
+
       const div = document.createElement('div');
       div.className = 'item-ticket';
       div.innerHTML = `
         <div class="item-info">
-          <div class="nombre">${item.nombre}</div>
+          <div class="nombre">${item.nombre} ${tagEstado}</div>
           ${item.nota ? `<div class="nota-item">📝 ${item.nota}</div>` : ''}
           <div class="subtotal">Q${item.precio.toFixed(2)} c/u — Q${subtotal.toFixed(2)}</div>
         </div>
@@ -1907,6 +1989,27 @@
 
     totalTicketEl.textContent = 'Q' + total.toFixed(2);
     btnCobrar.disabled = false;
+
+    const pendientes = obtenerPendientesPorEstacion(carrito);
+    btnEnviarCocina.disabled = pendientes.cocina === 0;
+    btnEnviarBar.disabled = pendientes.bar === 0;
+  }
+
+  // Cuenta cuántas unidades hay pendientes de mandar a cada estación
+  // (lo que se agregó desde la última vez que se envió esa estación).
+  function obtenerPendientesPorEstacion(carrito) {
+    let cocina = 0;
+    let bar = 0;
+    carrito.forEach(item => {
+      const categoria = obtenerCategoriaDeProducto(item.nombre);
+      const esBebida = categoria && esCategoriaDeBebidas(categoria);
+      if (esBebida) {
+        bar += Math.max(0, item.cantidad - (item.enviadoBebidas || 0));
+      } else {
+        cocina += Math.max(0, item.cantidad - (item.enviadoCocina || 0));
+      }
+    });
+    return { cocina, bar };
   }
 
   // ===================== MESAS / ÓRDENES PAUSABLES =====================
@@ -2045,48 +2148,16 @@
   // cocina y bebidas (solo nombre y cantidad, sin precios) — todo en una
   // sola ventana con salto de página entre cada una, lista para imprimir
   // las 3 de un solo tirón.
-  // Guarda las 3 partes del ticket ya armadas, listas para imprimirse una
-  // por una (con tiempo de por medio para poder cortar el papel).
-  let partesTicketPendiente = null;
-
+  // El recibo del cliente se muestra en pantalla antes de imprimir (el
+  // mesero lo revisa), mientras que "Enviar a Cocina/Bar" imprime directo,
+  // sin vista previa, para que sea rápido mientras se toma el pedido.
   function mostrarTicketFinal(mesa, carrito, total) {
     const ahora = new Date();
     const fecha = ahora.toLocaleDateString('es-GT');
     const hora = ahora.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
 
-    // Separar los productos del carrito por estación
-    const itemsCocina = [];
-    const itemsBebidas = [];
-    carrito.forEach(item => {
-      const categoria = obtenerCategoriaDeProducto(item.nombre);
-      if (categoria && esCategoriaDeBebidas(categoria)) {
-        itemsBebidas.push(item);
-      } else {
-        itemsCocina.push(item);
-      }
-    });
-
-    // Las comandas de cocina/bebidas van simples a propósito: solo la mesa
-    // y qué se pide — el cocinero/bartender no necesita fecha, hora ni precios.
-    const armarComanda = (etiqueta, items) => {
-      if (items.length === 0) return '';
-      const filas = items.map(item => `
-        <div class="fila-articulo">
-          <span>${item.cantidad}x ${item.nombre}${item.nota ? ' — ' + item.nota.toUpperCase() : ''}</span>
-        </div>
-      `).join('');
-
-      return `
-        <div class="etiqueta-seccion">${etiqueta}</div>
-        <div class="info-encabezado">Mesa: ${mesa}</div>
-        <div class="linea-separadora"></div>
-        ${filas}
-      `;
-    };
-
-    // El recibo del cliente sí lleva el desglose completo: cada línea
-    // muestra el precio unitario y, aparte, el subtotal de esa línea
-    // (así "2x Hamburguesa" deja claro cuánto vale una y cuánto las dos).
+    // Cada línea muestra el precio unitario y, aparte, el subtotal de esa
+    // línea (así "2x Hamburguesa" deja claro cuánto vale una y cuánto las dos).
     const filasRecibo = carrito.map(item => {
       const subtotal = item.precio * item.cantidad;
       return `
@@ -2100,7 +2171,7 @@
       `;
     }).join('');
 
-    const reciboCliente = `
+    contenidoTicketImpreso.innerHTML = `
       <div class="centrado">
         <div class="nombre-restaurante">${NOMBRE_RESTAURANTE}</div>
       </div>
@@ -2122,22 +2193,8 @@
         <div>Su propina es bienvenida aquí 🖊️</div>
       </div>
       <div class="linea-propina">Propina: Q_______________</div>
+      <div class="aviso-legal">Este comprobante es un resumen de consumo interno,<br>no tiene validez como factura ni documento fiscal.</div>
     `;
-
-    const cocinaHTML = armarComanda('COMANDA · COCINA', itemsCocina);
-    const bebidasHTML = armarComanda('COMANDA · BEBIDAS', itemsBebidas);
-
-    // Se guardan por separado (no las 3 pegadas) porque cada una se va a
-    // imprimir como un trabajo de impresión independiente, con pausa entre
-    // cada una para que dé tiempo de cortar el papel.
-    partesTicketPendiente = [cocinaHTML, bebidasHTML, reciboCliente].filter(Boolean);
-
-    // Vista previa en pantalla: se ven las 3 apiladas, una debajo de otra,
-    // separadas por una línea gruesa — solo para que el mesero revise antes
-    // de mandar a imprimir.
-    contenidoTicketImpreso.innerHTML = partesTicketPendiente
-      .map(parte => `<div class="seccion-ticket">${parte}</div>`)
-      .join('');
 
     // Siempre arranca viendo el inicio del ticket, con los botones ya
     // visibles abajo (no forman parte del área con scroll).
@@ -2153,32 +2210,72 @@
     if (e.target === modalTicketOverlay) modalTicketOverlay.classList.remove('abierto');
   });
 
-  // Cuánto se espera entre cada ticket impreso, para dar tiempo de cortar
-  // el papel a mano antes de que salga el siguiente.
-  const PAUSA_ENTRE_TICKETS_MS = 4000;
-
   btnTicketImprimir.addEventListener('click', () => {
-    if (!partesTicketPendiente || partesTicketPendiente.length === 0) return;
-    imprimirEnSecuencia(partesTicketPendiente, 0);
+    window.print();
   });
 
-  function imprimirEnSecuencia(partes, indice) {
-    // Si el mesero cerró la ventana a medio proceso, no seguimos imprimiendo.
-    if (!modalTicketOverlay.classList.contains('abierto')) return;
-    if (indice >= partes.length) return;
+  // ===================== ENVIAR A COCINA / BAR =====================
+  // Se puede tocar en cualquier momento mientras se arma el pedido — solo
+  // manda a imprimir lo que sea NUEVO desde la última vez que se envió esa
+  // estación (si ya se mandaron 2 cervezas y luego agregan una hamburguesa,
+  // "Enviar Cocina" solo imprime la hamburguesa).
+  function enviarAEstacion(estacion) {
+    const carrito = pedidos[mesaActual];
+    if (!carrito || carrito.length === 0) return;
 
-    contenidoTicketImpreso.innerHTML = partes[indice];
+    const pendientes = [];
+    carrito.forEach(item => {
+      const categoria = obtenerCategoriaDeProducto(item.nombre);
+      const esBebida = categoria && esCategoriaDeBebidas(categoria);
+      const esDeEstaEstacion = estacion === 'bar' ? esBebida : !esBebida;
+      if (!esDeEstaEstacion) return;
 
-    // Pequeña pausa para que el navegador termine de pintar el contenido
-    // antes de mandarlo a imprimir.
-    setTimeout(() => {
-      window.print();
-      const quedanMas = indice + 1 < partes.length;
-      if (quedanMas) {
-        setTimeout(() => imprimirEnSecuencia(partes, indice + 1), PAUSA_ENTRE_TICKETS_MS);
+      const enviadoActual = estacion === 'bar' ? (item.enviadoBebidas || 0) : (item.enviadoCocina || 0);
+      const cantidadNueva = item.cantidad - enviadoActual;
+      if (cantidadNueva > 0) {
+        pendientes.push({ nombre: item.nombre, nota: item.nota, cantidad: cantidadNueva });
       }
-    }, 150);
+    });
+
+    if (pendientes.length === 0) {
+      alert(`No hay nada nuevo para enviar a ${estacion === 'bar' ? 'bar' : 'cocina'}.`);
+      return;
+    }
+
+    const etiqueta = estacion === 'bar' ? 'COMANDA · BAR' : 'COMANDA · COCINA';
+    const filas = pendientes.map(p => `
+      <div class="fila-articulo">
+        <span>${p.cantidad}x ${p.nombre}${p.nota ? ' — ' + p.nota.toUpperCase() : ''}</span>
+      </div>
+    `).join('');
+
+    contenidoTicketImpreso.innerHTML = `
+      <div class="etiqueta-seccion">${etiqueta}</div>
+      <div class="info-encabezado">Mesa: ${mesaActual}</div>
+      <div class="linea-separadora"></div>
+      ${filas}
+    `;
+    window.print();
+
+    // Se marca como enviado TODO lo que había en ese momento (no solo lo
+    // nuevo), para que la próxima vez solo se mande lo que se agregue después.
+    carrito.forEach(item => {
+      const categoria = obtenerCategoriaDeProducto(item.nombre);
+      const esBebida = categoria && esCategoriaDeBebidas(categoria);
+      const esDeEstaEstacion = estacion === 'bar' ? esBebida : !esBebida;
+      if (!esDeEstaEstacion) return;
+      if (estacion === 'bar') item.enviadoBebidas = item.cantidad;
+      else item.enviadoCocina = item.cantidad;
+    });
+
+    renderTicket();
+
+    const resumen = pendientes.map(p => `${p.cantidad}x ${p.nombre}`).join(', ');
+    alert(`✅ Enviado a ${estacion === 'bar' ? 'bar' : 'cocina'}:\n${resumen}`);
   }
+
+  btnEnviarCocina.addEventListener('click', () => enviarAEstacion('cocina'));
+  btnEnviarBar.addEventListener('click', () => enviarAEstacion('bar'));
 
   // ===================== MODAL BLUETOOTH =====================
   btnAbrirModal.addEventListener('click', () => {
